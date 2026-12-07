@@ -1,0 +1,145 @@
+/* ============================================================
+   纸墨主题（定案 token，全项目唯一来源）
+   参考：库街区 mc.kurogames.com 浅色纸墨美学
+   原则：零 box-shadow，层次靠 1px 边框 + 底色差；圆角 2/3px
+   ============================================================ */
+
+:root {
+  /* 底色：宣纸三层 */
+  --bg-base: #faf8f4; /* 页面底 */
+  --bg-surface: #ffffff; /* 卡片/面板 */
+  --bg-subtle: #f3f0ea; /* 次级区块/表头 */
+
+  /* 墨色（文字三阶） */
+  --ink-900: #1c1a17; /* 主文字 */
+  --ink-600: #5c5751; /* 正文 */
+  --ink-400: #98928a; /* 辅助/占位 */
+
+  /* 金（唯一主强调色） */
+  --gold-600: #a67c3d;
+  --gold-700: #8c6631; /* hover/按下 */
+  --gold-100: #f0e7d8; /* 浅金底（标签/选中态） */
+
+  /* 边框 */
+  --border: #e3dfd7;
+
+  /* 字体：尺寸五档，正文 14 行高 1.7，字重只用 400-500 */
+  --font-family:
+    'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system,
+    BlinkMacSystemFont, sans-serif;
+  --font-size-display: 32px; /* 工作台大标题 */
+  --font-size-h1: 24px; /* 页面标题 */
+  --font-size-h2: 18px; /* 区块标题 */
+  --font-size-body: 14px; /* 正文 */
+  --font-size-aux: 12px; /* 辅助说明 */
+
+  /* 圆角：控件 2px，面板 3px 封顶 */
+  --radius-control: 2px;
+  --radius-panel: 3px;
+
+  /* 动效：路由转场 fade + 上移 8px，240ms；hover 只过渡颜色 0.25s */
+  --ease-page: cubic-bezier(0.6, 0, 0.4, 1);
+  --duration-page: 240ms;
+  --duration-hover: 250ms;
+
+  /* 数字用等宽数字（时间戳、统计数据） */
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Element Plus 变量映射：让组件库也穿纸墨外衣 ---------- */
+:root {
+  --el-color-primary: var(--gold-600);
+  --el-color-primary-dark-2: var(--gold-700);
+  --el-color-primary-light-3: #c0a06d;
+  --el-color-primary-light-5: #d3b992;
+  --el-color-primary-light-7: #e4d5b8;
+  --el-color-primary-light-8: var(--gold-100);
+  --el-color-primary-light-9: #f7f3eb;
+  --el-border-radius-base: var(--radius-control);
+  --el-border-color: var(--border);
+  --el-border-color-light: var(--border);
+  --el-border-color-lighter: var(--border);
+  --el-text-color-primary: var(--ink-900);
+  --el-text-color-regular: var(--ink-600);
+  --el-text-color-secondary: var(--ink-400);
+  --el-text-color-placeholder: var(--ink-400);
+  --el-bg-color-page: var(--bg-base);
+  --el-fill-color-light: var(--bg-subtle);
+  --el-fill-color-lighter: var(--bg-subtle);
+  --el-font-family: var(--font-family);
+}
+
+/* ---------- 基础排版 ---------- */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-base);
+  color: var(--ink-900);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 面板统一样式：白底 + 1px 边框 + 3px 圆角（不用阴影） */
+.panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+/* ---------- 路由转场：fade + 上移 8px ---------- */
+.page-enter-active {
+  transition:
+    opacity var(--duration-page) var(--ease-page),
+    transform var(--duration-page) var(--ease-page);
+}
+
+.page-leave-active {
+  transition: opacity 160ms var(--ease-page);
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+/* ---------- 列表错峰进场（60ms 步进，列表项加 style="--i: n"） ---------- */
+.list-item-enter-active {
+  transition:
+    opacity var(--duration-page) var(--ease-page),
+    transform var(--duration-page) var(--ease-page);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+
+.list-item-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}

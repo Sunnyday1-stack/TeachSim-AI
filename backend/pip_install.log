@@ -1,0 +1,82 @@
+Looking in indexes: https://pypi.tuna.tsinghua.edu.cn/simple
+Collecting fastapi (from -r requirements.txt (line 1))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/5f/f7/7b5ee0a6b83e48196f2b7c7f407c917dbaa5996f37e91aa29e4c0f258fe7/fastapi-0.165.1-py3-none-any.whl (159 kB)
+     ------------------------------------ 159.9/159.9 kB 399.0 kB/s eta 0:00:00
+Collecting pydantic (from -r requirements.txt (line 3))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl (494 kB)
+     ------------------------------------ 494.9/494.9 kB 200.2 kB/s eta 0:00:00
+Collecting pydantic-settings (from -r requirements.txt (line 4))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/d3/35/b4540541f66c9bd9508e44e1147af2032a43bed1f279a696c22dfa4e0e4e/pydantic_settings-2.16.4-py3-none-any.whl (85 kB)
+     ---------------------------------------- 85.1/85.1 kB 4.7 MB/s eta 0:00:00
+Collecting python-dotenv (from -r requirements.txt (line 5))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/60/d1/38f3a3405989a89ac18390803e70c6ad7c7760da4f9b83cbeca0c44a0c72/python_dotenv-1.2.4-py3-none-any.whl (23 kB)
+Collecting pytest (from -r requirements.txt (line 6))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/51/39/1f5d8c8877a0fa327db959c19341d4be61660de1ab6b7391f9eb805bcd67/pytest-9.2.0-py3-none-any.whl (411 kB)
+     ------------------------------------ 411.8/411.8 kB 279.4 kB/s eta 0:00:00
+Collecting httpx (from -r requirements.txt (line 7))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/82/c6/dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57/httpx-0.29.0-py3-none-any.whl (73 kB)
+     -------------------------------------- 73.5/73.5 kB 311.8 kB/s eta 0:00:00
+Collecting uvicorn[standard] (from -r requirements.txt (line 2))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/d2/05/3f8e143f2180eb21ed5e28b3c319143960c797c68852744c4d9116480928/uvicorn-0.55.0-py3-none-any.whl (87 kB)
+     -------------------------------------- 87.5/87.5 kB 170.5 kB/s eta 0:00:00
+Collecting starlette>=1.6.0 (from fastapi->-r requirements.txt (line 1))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl (80 kB)
+     -------------------------------------- 80.6/80.6 kB 748.2 kB/s eta 0:00:00
+Collecting anyio>=4.1.0 (from fastapi->-r requirements.txt (line 1))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl (134 kB)
+     ------------------------------------ 134.5/134.5 kB 305.4 kB/s eta 0:00:00
+Collecting typing-extensions>=4.8.0 (from fastapi->-r requirements.txt (line 1))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+     -------------------------------------- 45.6/45.6 kB 187.9 kB/s eta 0:00:00
+Collecting typing-inspection>=0.4.2 (from fastapi->-r requirements.txt (line 1))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Collecting annotated-doc>=0.0.2 (from fastapi->-r requirements.txt (line 1))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/5e/b1/9530d6bee606979d54501adcc767d958a38929827f11a524b0d93429d2ad/annotated_doc-0.0.7-py3-none-any.whl (5.3 kB)
+Collecting opentelemetry-api>=1.44.0 (from fastapi->-r requirements.txt (line 1))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/47/20/9cae605f31522831fdda12161c543b011295177d5179dcf48b3f3d89913c/opentelemetry_api-1.45.3-py3-none-any.whl (60 kB)
+     -------------------------------------- 60.3/60.3 kB 267.9 kB/s eta 0:00:00
+Collecting click>=7.0 (from uvicorn[standard]->-r requirements.txt (line 2))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl (126 kB)
+     ------------------------------------- 126.2/126.2 kB 47.3 kB/s eta 0:00:00
+Collecting h11>=0.8 (from uvicorn[standard]->-r requirements.txt (line 2))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl (37 kB)
+Collecting httptools>=0.8.0 (from uvicorn[standard]->-r requirements.txt (line 2))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/9c/41/214e2da998e6348eb68fd0883ffa9774c83ab7a5da12d97595aafb07d0ba/httptools-0.9.0-cp311-cp311-win_amd64.whl (92 kB)
+     --------------------------------------- 92.4/92.4 kB 74.1 kB/s eta 0:00:00
+Collecting pyyaml>=5.1 (from uvicorn[standard]->-r requirements.txt (line 2))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/7f/c6/ffe94f3159f3543b1ea1702519e1e0a74a67f3a255c286c1f00d51780b82/pyyaml-6.0.4-cp311-cp311-win_amd64.whl (161 kB)
+     ------------------------------------- 161.8/161.8 kB 59.1 kB/s eta 0:00:00
+Collecting watchfiles>=0.20 (from uvicorn[standard]->-r requirements.txt (line 2))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/48/a1/1c4a1b3c8030cd03206232612be8a6e8799093490c220b0fcb935d02b75a/watchfiles-1.3.0-cp310-abi3-win_amd64.whl (290 kB)
+     ------------------------------------- 290.6/290.6 kB 82.7 kB/s eta 0:00:00
+Collecting websockets>=13.0 (from uvicorn[standard]->-r requirements.txt (line 2))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/55/66/00ca8b75a634c9fcf70579f9a242b96a7f7a3abeb21a02e2380fff491d2c/websockets-17.4-cp311-cp311-win_amd64.whl (219 kB)
+     ------------------------------------ 219.6/219.6 kB 113.5 kB/s eta 0:00:00
+Collecting annotated-types>=0.6.0 (from pydantic->-r requirements.txt (line 3))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Collecting pydantic-core==2.50.5 (from pydantic->-r requirements.txt (line 3))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/ac/61/5948dca31a355a03bbc4284cfb6f93e9d8add875ebcb38c90b848c28b522/pydantic_core-2.50.5-cp311-cp311-win_amd64.whl (2.3 MB)
+     ---------------------------------------- 2.3/2.3 MB 370.1 kB/s eta 0:00:00
+Collecting colorama>=0.4 (from pytest->-r requirements.txt (line 6))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl (25 kB)
+Collecting iniconfig>=2 (from pytest->-r requirements.txt (line 6))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/56/43/4ca9e49d27a1fcf6bece6f6aec0ea46bb9112489b93d4b688fb415457bdb/iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+Collecting packaging>=24 (from pytest->-r requirements.txt (line 6))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl (140 kB)
+     ------------------------------------ 140.0/140.0 kB 489.8 kB/s eta 0:00:00
+Collecting pluggy<2,>=1.6 (from pytest->-r requirements.txt (line 6))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl (27 kB)
+Collecting pygments>=2.15 (from pytest->-r requirements.txt (line 6))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl (1.3 MB)
+     ---------------------------------------- 1.3/1.3 MB 334.8 kB/s eta 0:00:00
+Collecting certifi (from httpx->-r requirements.txt (line 7))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl (127 kB)
+     ------------------------------------ 127.9/127.9 kB 537.3 kB/s eta 0:00:00
+Collecting httpcore==1.* (from httpx->-r requirements.txt (line 7))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl (78 kB)
+     -------------------------------------- 78.8/78.8 kB 548.4 kB/s eta 0:00:00
+Collecting idna (from httpx->-r requirements.txt (line 7))
+  Downloading https://pypi.tuna.tsinghua.edu.cn/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl (69 kB)
+     -------------------------------------- 69.6/69.6 kB 252.5 kB/s eta 0:00:00
+Installing collected packages: websockets, typing-extensions, pyyaml, python-dotenv, pygments, pluggy, packaging, iniconfig, idna, httptools, h11, colorama, click, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, pytest, pydantic-core, opentelemetry-api, httpcore, anyio, watchfiles, starlette, pydantic, httpx, pydantic-settings, fastapi
+Successfully installed annotated-doc-0.0.7 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.11.20 click-8.5.1 colorama-0.4.6 fastapi-0.165.1 h11-0.16.0 httpcore-1.0.9 httptools-0.9.0 httpx-0.29.0 idna-3.20 iniconfig-2.3.1 opentelemetry-api-1.45.3 packaging-26.4 pluggy-1.7.0 pydantic-2.14.4 pydantic-core-2.50.5 pydantic-settings-2.16.4 pygments-2.21.0 pytest-9.2.0 python-dotenv-1.2.4 pyyaml-6.0.4 starlette-1.10.0 typing-extensions-4.16.0 typing-inspection-0.4.5 uvicorn-0.55.0 watchfiles-1.3.0 websockets-17.4
