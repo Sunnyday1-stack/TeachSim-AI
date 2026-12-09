@@ -9,7 +9,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.models.lesson import ClassroomEvent, Course, LessonSession, StudentState
-from app.schemas.session import ClassroomEventOut, SessionCreate, SessionOut, SessionSummary, event_to_out
+from app.schemas.session import (
+    ClassroomEventOut,
+    SessionCreate,
+    SessionOut,
+    SessionSummary,
+    SlideUpdate,
+    event_to_out,
+)
 from app.services.classroom_state import ensure_transition
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
@@ -180,3 +187,29 @@ def list_sessions(db:Session = Depends(get_db)) -> list[SessionSummary]:
 def get_session(session_id: int, db: Session = Depends(get_db)) -> SessionOut:
     """单个会话详情：课堂页刷新/轮询状态用（复用现成的 404 工具函数）"""
     return SessionOut.model_validate(_get_session_or_404(db, session_id))
+
+@router.put("/{session_id}/slide", response_model=SessionOut)
+def change_slide(
+    session_id: int, data: SlideUpdate, db: Session = Depends(get_db)
+) -> SessionOut:
+    """翻页：0-based；ongoing/paused 记 slide_change 事件，not_started 是备课预览不记"""
+    session = _get_session_or_404(db, session_id)
+    course = db.get(Course, session.course_id)
+
+    # 范围校验：有课件以课件张数为准（S3 定案），没课件才用教学步骤数兜底
+    # （列名核对过：slides_json / lesson_steps_json）
+    total = len(course.slides_json) or len(course.lesson_steps_json)
+    if total == 0:
+        raise HTTPException(status_code=422, detail="该课程未上传课件且未配置教学步骤，无法翻页")
+    if data.slide >= total:
+        raise HTTPException(status_code=422, detail=f"页码超出范围：共 {total} 页（0~{total - 1}）")
+
+    # 事件记录规则：讲课中（ongoing/paused）翻页是课堂事件；
+    # 未开课翻页是备课预览、已结束后翻页是回看——都不污染时间线
+    if session.status in ("ongoing", "paused"):
+        _record_event(db, session_id, "slide_change", {"slide": data.slide})
+
+    session.current_slide = data.slide
+    db.commit()
+    db.refresh(session)
+    return SessionOut.model_validate(session)

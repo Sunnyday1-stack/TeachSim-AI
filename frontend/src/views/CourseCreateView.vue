@@ -7,7 +7,7 @@ import { createCourse } from '@/api/courses'
 import type { CourseCreateInput } from '@/types/api'
 import TagListEditor from '@/components/TagListEditor.vue'
 
-// 课程创建：提交 → 跳学生配置页（两步流程：先建课、后配学生，所以学生不在本页配）
+// 课程创建：提交 → 跳课件上传页（可跳过）→ 学生配置页；课件属备课材料，建课后独立一步
 const router = useRouter()
 const creating = ref(false)
 
@@ -31,8 +31,8 @@ async function submit(): Promise<void> {
   creating.value = true
   try {
     const course = await createCourse(form)
-    ElMessage.success('课程已创建，请配置学生名单')
-    router.push({ name: 'student-config', params: { courseId: course.id } })
+    ElMessage.success('课程已创建，可上传课件（可跳过）')
+    router.push({ name: 'slide-upload', params: { courseId: course.id } })
   } catch (e) {
     ElMessage.error(e instanceof Error ? e.message : '创建失败')
   } finally {

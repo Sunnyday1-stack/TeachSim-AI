@@ -56,3 +56,8 @@ class SessionSummary(SessionOut):
     """
 
     course_title: str
+
+class SlideUpdate(BaseModel):
+    """翻页入参：只收页码，合法性（范围/状态）由接口层和状态机管"""
+
+    slide: int = Field(ge=0)  # 0-based；显示时前端 +1

@@ -33,6 +33,12 @@ export interface CourseCreateInput {
   students: StudentProfileInput[]
 }
 
+/** 单张课件（SlideInfo）：title 展示名保留原文，image_path 可直接给 <img :src> */
+export interface SlideInfo {
+  title: string
+  image_path: string
+}
+
 /** 课程出参（CourseOut） */
 export interface Course {
   id: number
@@ -45,6 +51,7 @@ export interface Course {
   lesson_steps: string[]
   created_at: string
   students: StudentProfile[]
+  slides: SlideInfo[]
 }
 
 /** 课程列表的轻量面单（CourseSummary）：不发详情，只带人数 */

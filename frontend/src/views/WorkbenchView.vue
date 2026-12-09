@@ -34,6 +34,11 @@ function open(s: SessionSummary): void {
     router.push({ name: 'classroom', params: { sessionId: s.id } })
   }
 }
+
+/** 再次开课：回到该课程的学生配置页（保存并开始试讲会创建新会话），不冒泡触发卡片跳转 */
+function restart(s: SessionSummary): void {
+  router.push({ name: 'student-config', params: { courseId: s.course_id } })
+}
 </script>
 
 <template>
@@ -42,14 +47,17 @@ function open(s: SessionSummary): void {
       <h1 class="workbench__title">TeachSim AI</h1>
       <p class="workbench__subtitle">师范生虚拟课堂试讲训练系统</p>
       <p class="workbench__desc">可复现的课堂情境 · 可追溯的报告结论 · 学生误解建模</p>
-      <el-button
-        type="primary"
-        size="large"
-        class="workbench__cta"
-        @click="router.push({ name: 'course-create' })"
-      >
-        新建试讲
-      </el-button>
+      <div class="workbench__cta-row">
+        <el-button
+          type="primary"
+          size="large"
+          class="workbench__cta"
+          @click="router.push({ name: 'course-create' })"
+        >
+          新建试讲
+        </el-button>
+        <el-button size="large" @click="router.push({ name: 'course-list' })">课程管理</el-button>
+      </div>
     </section>
 
     <section class="workbench__recent">
@@ -76,9 +84,20 @@ function open(s: SessionSummary): void {
         >
           <div class="workbench__card-head">
             <h3 class="workbench__card-title">{{ s.course_title }}</h3>
-            <el-tag size="small" :type="SESSION_STATUS_TAG[s.status]">
-              {{ SESSION_STATUS_LABELS[s.status] }}
-            </el-tag>
+            <div class="workbench__card-side">
+              <el-tag size="small" :type="SESSION_STATUS_TAG[s.status]">
+                {{ SESSION_STATUS_LABELS[s.status] }}
+              </el-tag>
+              <el-button
+                v-if="s.status === 'completed' || s.status === 'failed'"
+                size="small"
+                text
+                type="primary"
+                @click.stop="restart(s)"
+              >
+                再次开课
+              </el-button>
+            </div>
           </div>
           <p class="workbench__card-meta">
             第 {{ s.id }} 次试讲 · 开始于 {{ formatDateTime(s.started_at) }}
@@ -123,8 +142,14 @@ function open(s: SessionSummary): void {
   color: var(--ink-400);
 }
 
-.workbench__cta {
+.workbench__cta-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-top: 40px;
+}
+
+.workbench__cta {
   min-width: 160px;
 }
 
@@ -161,6 +186,12 @@ function open(s: SessionSummary): void {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.workbench__card-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .workbench__card-title {

@@ -180,3 +180,89 @@ def test_get_session_detail_and_404(client: TestClient) -> None:
 
     missing = client.get("/api/sessions/999")
     assert missing.status_code == 404
+
+
+def test_slide_change_records_event_when_ongoing(client: TestClient) -> None:
+    """讲课中翻页 = 课堂事件（页码 + 毫秒时间戳），paused 同理"""
+    course_id = _make_course(client)  # lesson_steps: 导入/新授/小结 → 共 3 页
+    session_id = _make_session(client, course_id)
+    client.post(f"/api/sessions/{session_id}/start")
+
+    resp = client.put(f"/api/sessions/{session_id}/slide", json={"slide": 1})
+
+    assert resp.status_code == 200
+    assert resp.json()["current_slide"] == 1
+
+    events = client.get(f"/api/sessions/{session_id}/events").json()
+    slide_events = [e for e in events if e["event_type"] == "slide_change"]
+    assert len(slide_events) == 1
+    assert slide_events[0]["content"]["slide"] == 1
+
+
+def test_slide_preview_before_start_records_nothing(client: TestClient) -> None:
+    """备课预览翻页：只更新页码，不产生任何事件（时间线零噪音）"""
+    course_id = _make_course(client)
+    session_id = _make_session(client, course_id)
+
+    resp = client.put(f"/api/sessions/{session_id}/slide", json={"slide": 2})
+
+    assert resp.status_code == 200
+    assert resp.json()["current_slide"] == 2
+    assert client.get(f"/api/sessions/{session_id}/events").json() == []
+
+
+def test_slide_out_of_range_422(client: TestClient) -> None:
+    """页码越界 422；负数被 schema 的 ge=0 直接 422"""
+    course_id = _make_course(client)
+    session_id = _make_session(client, course_id)
+
+    too_big = client.put(f"/api/sessions/{session_id}/slide", json={"slide": 3})
+    assert too_big.status_code == 422
+    assert "超出范围" in too_big.json()["detail"]
+
+    negative = client.put(f"/api/sessions/{session_id}/slide", json={"slide": -1})
+    assert negative.status_code == 422
+
+
+def test_slide_uses_slides_when_no_steps(client: TestClient) -> None:
+    """S3：上传了课件时页数上限 = 课件张数——没有教学步骤也能翻页
+
+    用真实 multipart 上传 2 张课件（png 假字节），再验证 slide=1 可翻、slide=2 越界
+    """
+    import io
+
+    course_id = client.post(
+        "/api/courses",
+        json={
+            "title": "无步骤课程",
+            "objectives": [],
+            "concepts": [],
+            "lesson_steps": [],  # 关键：教学步骤留空
+            "students": [
+                {"name": "小林", "knowledge_level": "intermediate"},
+                {"name": "小安静", "knowledge_level": "beginner", "participation": "low"},
+                {"name": "小追问", "knowledge_level": "beginner", "questioning": "high"},
+            ],
+        },
+    ).json()["id"]
+
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
+    upload = client.post(
+        f"/api/courses/{course_id}/slides",
+        files=[
+            ("files", ("a.png", io.BytesIO(png), "image/png")),
+            ("files", ("b.png", io.BytesIO(png), "image/png")),
+        ],
+    )
+    assert upload.status_code == 200
+
+    session_id = _make_session(client, course_id)
+    client.post(f"/api/sessions/{session_id}/start")
+
+    ok = client.put(f"/api/sessions/{session_id}/slide", json={"slide": 1})
+    assert ok.status_code == 200
+    assert ok.json()["current_slide"] == 1
+
+    too_big = client.put(f"/api/sessions/{session_id}/slide", json={"slide": 2})
+    assert too_big.status_code == 422
+    assert "超出范围" in too_big.json()["detail"]

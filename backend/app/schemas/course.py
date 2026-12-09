@@ -56,6 +56,17 @@ class CourseUpdate(BaseModel):
     lesson_steps: list[str] = []
 
 
+class SlideInfo(BaseModel):
+    """单张课件的出参结构：标题+可直接访问的图片url
+
+    注意必须定义在使用它（CourseOut）之前——Python 类体从上往下执行，
+    后定义的名字在第 72 行执行时还不存在，import 会直接 NameError
+    """
+
+    title: str  # 展示用：保留上传时的原文件名
+    image_path: str  # 图片 url
+
+
 class CourseOut(BaseModel):
     """出参面单：所有课程接口统一返回的 JSON 结构"""
 
@@ -69,6 +80,7 @@ class CourseOut(BaseModel):
     lesson_steps: list[str]
     created_at: datetime
     students: list[StudentProfileOut] = []
+    slides: list[SlideInfo] = []
 
 
 def course_to_out(course: Course) -> CourseOut:
@@ -89,6 +101,7 @@ def course_to_out(course: Course) -> CourseOut:
         created_at=course.created_at,
         # from_attributes 让 model_validate 能直接吃 ORM 对象
         students=[StudentProfileOut.model_validate(s) for s in course.students],
+        slides=course.slides_json
     )
 
 

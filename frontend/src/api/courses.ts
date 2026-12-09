@@ -1,7 +1,5 @@
 import { request } from './client'
-import type { Course, CourseCreateInput, CourseSummary, StudentProfileInput } from '@/types/api'
-
-/** 课程列表（轻量面单，最新在前） */
+import type { Course, CourseCreateInput, CourseSummary, StudentProfileInput } from '@/types/api'/** 课程列表（轻量面单，最新在前） */
 export function fetchCourses(): Promise<CourseSummary[]> {
   return request<CourseSummary[]>('/courses')
 }
@@ -36,4 +34,21 @@ export function replaceStudents(
     method: 'PUT',
     body: JSON.stringify(students),
   })
+}
+
+/** 批量上传图片课件（multipart；字段名 files 与后端 File(...) 参数一致） */
+export function uploadSlides(courseId: number, files: File[]): Promise<Course> {
+  const form = new FormData()
+  for (const file of files) {
+    form.append('files', file)
+  }
+  return request<Course>(`/courses/${courseId}/slides`, {
+    method: 'POST',
+    body: form, // FormData：client 不会给它设 JSON 头，浏览器自动补 multipart boundary
+  })
+}
+
+/** 删除课程（级联删学生/会话/课件文件；204 无返回体） */
+export function deleteCourse(courseId: number): Promise<void> {
+  return request<void>(`/courses/${courseId}`, { method: 'DELETE' })
 }

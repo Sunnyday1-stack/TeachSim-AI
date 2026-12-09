@@ -17,9 +17,17 @@ class Course(Base):
     objectives_json: Mapped[list] = mapped_column(JSON, default=list)
     concepts_json: Mapped[list] = mapped_column(JSON, default=list)
     lesson_steps_json: Mapped[list] = mapped_column(JSON, default=list)
+    # 图片课件：[{"title": "原文件名", "image_path": "/api/uploads/courses/1/xxx.png"}, ...]
+    # 存完整 URL 路径，前端拿到 <img :src> 直接能用，不用再拼字符串
+    slides_json:Mapped[list] = mapped_column(JSON,default=list)
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
 
     students: Mapped[list["StudentProfile"]] = relationship(
+        back_populates="course", cascade="all, delete-orphan"
+    )
+    # S3 新增：课程要能级联删除自己的会话。
+    # LessonSession.course 那边要同步改成 back_populates="sessions"
+    sessions: Mapped[list["LessonSession"]] = relationship(
         back_populates="course", cascade="all, delete-orphan"
     )
 
@@ -52,7 +60,7 @@ class LessonSession(Base):
     current_slide: Mapped[int] = mapped_column(Integer, default=0)
     config_json: Mapped[dict] = mapped_column(JSON, default=dict)
 
-    course: Mapped[Course] = relationship()
+    course: Mapped[Course] = relationship(back_populates="sessions")
     states: Mapped[list["StudentState"]] = relationship(
         back_populates="session", cascade="all, delete-orphan"
     )

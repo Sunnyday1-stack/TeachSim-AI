@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import { fetchCourse } from '@/api/courses'
-import { endSession, fetchEvents, fetchSession, startSession, togglePause } from '@/api/sessions'
+import {
+  endSession,
+  fetchEvents,
+  fetchSession,
+  startSession,
+  togglePause,
+  updateSlide,
+} from '@/api/sessions'
 import { sendUtterance } from '@/api/teacher'
 import { ApiError } from '@/api/client'
 import type { ClassroomEvent, Course, LessonSession, UtteranceResult } from '@/types/api'
@@ -34,6 +41,40 @@ const sending = ref(false)
 
 const isOngoing = computed(() => session.value?.status === 'ongoing')
 
+// ---------- 幻灯片（S3）：有课件显示图片轮播，无课件降级 S2 步骤卡；←/→ 或按钮翻页 ----------
+const slides = computed(() => course.value?.slides ?? [])
+const steps = computed(() => course.value?.lesson_steps ?? [])
+// 页数上限取较大者没必要：有课件时以课件为准，没课件才用步骤卡兜底
+const totalSlides = computed(() => slides.value.length || steps.value.length)
+// 防越界：翻页接口存的 current_slide 可能超过当前课件张数（如中途删过课件），钳制到最后一页
+const displayIndex = computed(() => Math.min(currentSlide.value, Math.max(totalSlides.value - 1, 0)))
+const currentSlide = computed(() => session.value?.current_slide ?? 0)
+const canFlip = computed(
+  () =>
+    totalSlides.value > 0 &&
+    (session.value?.status ?? '') in { not_started: 1, ongoing: 1, paused: 1 },
+)
+
+function goTo(delta: number): void {
+  const target = currentSlide.value + delta
+  if (!canFlip.value || target < 0 || target >= totalSlides.value) return
+  updateSlide(sessionId, target)
+    .then((s) => {
+      session.value = s
+      // not_started 预览不记事件，无需刷新时间线
+      if (s.status === 'ongoing' || s.status === 'paused') return refreshAll()
+    })
+    .catch((e) => ElMessage.error(e instanceof Error ? e.message : '翻页失败'))
+}
+
+function onKeydown(e: KeyboardEvent): void {
+  // 正在输入框打字时不响应翻页快捷键
+  const tag = (e.target as HTMLElement | null)?.tagName
+  if (tag === 'TEXTAREA' || tag === 'INPUT') return
+  if (e.key === 'ArrowLeft') goTo(-1)
+  if (e.key === 'ArrowRight') goTo(1)
+}
+
 // trigger 是 Record<string, unknown>（后端 dict 不定形），收口成强类型再给模板用
 const triggerInfo = computed(() => {
   const t = (lastResult.value?.trigger ?? {}) as { type?: string; student_name?: string }
@@ -41,6 +82,7 @@ const triggerInfo = computed(() => {
 })
 
 onMounted(async () => {
+  window.addEventListener('keydown', onKeydown)
   try {
     session.value = await fetchSession(sessionId)
     course.value = await fetchCourse(session.value.course_id)
@@ -50,6 +92,10 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 
 async function refreshAll(): Promise<void> {
@@ -99,6 +145,11 @@ async function onSend(): Promise<void> {
   } finally {
     sending.value = false
   }
+}
+
+/** 课件是否为 HTML 幻灯片：按后缀分流渲染（img / iframe） */
+function isHtmlSlide(path: string): boolean {
+  return /\.(html|htm)$/i.test(path)
 }
 
 function studentName(actorId: number | null): string {
@@ -156,8 +207,55 @@ function eventLabel(type: string): string {
     </header>
 
     <div class="room__layout">
-      <!-- 左：发言输入 + 最新回应气泡 -->
+      <!-- 左：幻灯片（S2 步骤卡） + 发言输入 -->
       <section class="room__left">
+        <div class="panel room__deck">
+          <div v-if="totalSlides === 0" class="room__deck-empty">
+            该课程未上传课件，也未配置教学步骤
+          </div>
+          <template v-else>
+            <Transition name="page" mode="out-in">
+              <div :key="displayIndex" class="room__deck-card">
+                <template v-if="slides.length > 0">
+                  <!-- HTML 幻灯片：iframe 渲染；sandbox 只开脚本、不开同源，
+                       上传的 HTML 能跑动画但摸不到 /api（防 XSS 摸到教师数据） -->
+                  <iframe
+                    v-if="isHtmlSlide(slides[displayIndex].image_path)"
+                    :src="slides[displayIndex].image_path"
+                    :title="slides[displayIndex].title"
+                    class="room__deck-frame"
+                    sandbox="allow-scripts"
+                  />
+                  <img
+                    v-else
+                    :src="slides[displayIndex].image_path"
+                    :alt="slides[displayIndex].title"
+                    class="room__deck-img"
+                  />
+                  <p class="room__deck-caption">{{ slides[displayIndex].title }}</p>
+                </template>
+                <template v-else>
+                  <span class="room__deck-index">步骤 {{ displayIndex + 1 }}</span>
+                  <p class="room__deck-text">{{ steps[displayIndex] }}</p>
+                </template>
+              </div>
+            </Transition>
+            <div class="room__deck-nav">
+              <el-button size="small" :disabled="!canFlip || displayIndex === 0" @click="goTo(-1)">
+                ◀ 上一页
+              </el-button>
+              <span class="room__deck-page">第 {{ displayIndex + 1 }} / {{ totalSlides }} 页</span>
+              <el-button
+                size="small"
+                :disabled="!canFlip || displayIndex >= totalSlides - 1"
+                @click="goTo(1)"
+              >
+                下一页 ▶
+              </el-button>
+            </div>
+          </template>
+        </div>
+
         <div class="panel room__input">
           <textarea
             v-model="text"
@@ -168,13 +266,16 @@ function eventLabel(type: string): string {
             @keydown.enter.exact.prevent="onSend"
           />
           <div class="room__input-foot">
-            <span class="room__hint">Enter 发送 · Shift+Enter 换行</span>
+            <span class="room__hint">Enter 发送 · Shift+Enter 换行 · ←/→ 翻页</span>
             <el-button type="primary" size="small" :loading="sending" :disabled="!isOngoing" @click="onSend">
               发言
             </el-button>
           </div>
         </div>
+      </section>
 
+      <!-- 右：学生回应气泡 + 事件时间线 -->
+      <section class="room__right">
         <div v-if="lastResult" class="panel room__response">
           <div class="room__response-head">
             <span class="room__trigger">
@@ -201,10 +302,9 @@ function eventLabel(type: string): string {
           </div>
           <p v-else class="room__no-response">这句话没有触发互动（陈述类发言学生不接话）</p>
         </div>
-      </section>
 
-      <!-- 右：事件时间线 -->
-      <section class="panel room__timeline">
+        <!-- 事件时间线 -->
+        <section class="panel room__timeline">
         <div class="room__timeline-head">
           <h2>课堂事件</h2>
           <el-button size="small" text @click="refreshAll">刷新</el-button>
@@ -222,6 +322,7 @@ function eventLabel(type: string): string {
             </div>
           </li>
         </ol>
+        </section>
       </section>
     </div>
   </div>
@@ -270,6 +371,86 @@ function eventLabel(type: string): string {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.room__right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- 幻灯片（S2 步骤卡） ---------- */
+.room__deck {
+  padding: 24px;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+}
+
+.room__deck-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-400);
+  font-size: var(--font-size-aux);
+}
+
+.room__deck-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 16px;
+}
+
+.room__deck-index {
+  font-size: var(--font-size-aux);
+  color: var(--gold-700);
+}
+
+.room__deck-text {
+  margin-top: 16px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.7;
+  max-width: 480px;
+}
+
+.room__deck-img {
+  max-width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+}
+
+.room__deck-frame {
+  width: 100%;
+  height: 340px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: #fff; /* HTML 幻灯片通常自带白底，兜底避免透明底和纸墨主题混色 */
+}
+
+.room__deck-caption {
+  margin-top: 8px;
+  font-size: var(--font-size-aux);
+  color: var(--ink-400);
+}
+
+.room__deck-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.room__deck-page {
+  font-size: var(--font-size-aux);
+  color: var(--ink-400);
 }
 
 .room__input {

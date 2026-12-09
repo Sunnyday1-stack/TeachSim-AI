@@ -17,6 +17,11 @@ const router = createRouter({
       component: () => import('@/views/WorkbenchView.vue'),
     },
     {
+      path: '/courses',
+      name: 'course-list',
+      component: () => import('@/views/CourseListView.vue'),
+    },
+    {
       path: '/courses/new',
       name: 'course-create',
       component: () => import('@/views/CourseCreateView.vue'),
@@ -25,6 +30,11 @@ const router = createRouter({
       path: '/courses/:courseId/students',
       name: 'student-config',
       component: () => import('@/views/StudentConfigView.vue'),
+    },
+    {
+      path: '/courses/:courseId/slides',
+      name: 'slide-upload',
+      component: () => import('@/views/SlideUploadView.vue'),
     },
     {
       path: '/sessions/:sessionId/classroom',

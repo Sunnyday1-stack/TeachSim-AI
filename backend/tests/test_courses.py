@@ -1,5 +1,9 @@
 # 课程接口测试。核心技巧：用 dependency_overrides 把 get_db 替换成内存库，
 # 接口代码零改动、不污染磁盘上的 teachsim.db
+import io
+import shutil
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -191,3 +195,159 @@ def test_list_courses_empty(client: TestClient) -> None:
 
     assert resp.status_code == 200
     assert resp.json() == []
+
+
+# === S3 图片课件上传 ===
+
+# 假 PNG：后端不解析图片内容（后缀说了算），只要字节能落盘就行
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+
+
+@pytest.fixture()
+def clean_uploads():
+    """上传测试会把真实文件写进 backend/uploads/courses/<id>/，测完只清理测试新增的目录
+
+    只删「测试开始前不存在」的子目录——不碰开发者手动测试时留下的真实课件
+    """
+    root = Path("uploads/courses")
+    before = set(root.iterdir()) if root.exists() else set()
+    yield
+    if root.exists():
+        for child in root.iterdir():
+            if child not in before:
+                shutil.rmtree(child, ignore_errors=True)
+
+
+def _file_part(name: str, content: bytes = PNG_BYTES, mime: str = "image/png"):
+    """构造一个 multipart 文件字段：(字段名, (文件名, 字节流, MIME))"""
+    return ("files", (name, io.BytesIO(content), mime))
+
+
+@pytest.mark.usefixtures("clean_uploads")
+class TestUploadSlides:
+    def test_upload_slides_success(self, client: TestClient) -> None:
+        """上传成功：面单带 slides、磁盘文件用 uuid 重命名、原文件名只留展示"""
+        course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+
+        resp = client.post(
+            f"/api/courses/{course_id}/slides",
+            files=[_file_part("光的直线传播.png"), _file_part("细胞结构.jpg", mime="image/jpeg")],
+        )
+
+        assert resp.status_code == 200
+        slides = resp.json()["slides"]
+        assert len(slides) == 2  # Pydantic v2 静默忽略多余 kwarg 的教训：字段必须断言
+        first = slides[0]
+        assert first["title"] == "光的直线传播.png"  # 展示名保留原文
+        assert first["image_path"].startswith(f"/api/uploads/courses/{course_id}/")
+        # uuid 重命名：磁盘名不含原文件名（用户输入不参与路径构造的直接证据）
+        assert "光的直线传播" not in first["image_path"]
+        # 磁盘上真的有这个文件：URL /api/uploads/<相对路径> = 磁盘 uploads/<相对路径>
+        assert (Path("uploads") / first["image_path"].removeprefix("/api/uploads/")).exists()
+
+    def test_upload_slides_rejects_bad_extension(self, client: TestClient) -> None:
+        """扩展名不在白名单 → 422，且整批拒绝（合格的也不入库）"""
+        course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+
+        resp = client.post(
+            f"/api/courses/{course_id}/slides",
+            files=[_file_part("好图.png"), _file_part("坏图.gif")],
+        )
+
+        assert resp.status_code == 422
+        assert client.get(f"/api/courses/{course_id}").json()["slides"] == []
+
+    def test_upload_slides_rejects_oversize(self, client: TestClient) -> None:
+        """单张超过 5MB → 422"""
+        course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+        big = b"0" * (5 * 1024 * 1024 + 1)  # 恰好比上限多 1 字节
+
+        resp = client.post(
+            f"/api/courses/{course_id}/slides",
+            files=[_file_part("大图.png", content=big)],
+        )
+
+        assert resp.status_code == 422
+        assert client.get(f"/api/courses/{course_id}").json()["slides"] == []
+
+    def test_upload_slides_rejects_over_30(self, client: TestClient) -> None:
+        """总数超 30 → 422（一次传 31 张，已有的 0 张 + 本次 31 张 > 30）"""
+        course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+
+        resp = client.post(
+            f"/api/courses/{course_id}/slides",
+            files=[_file_part(f"第{i}页.png") for i in range(31)],
+        )
+
+        assert resp.status_code == 422
+
+    def test_uploaded_slide_served_statically(self, client: TestClient) -> None:
+        """上传后通过 image_path 走 /api/uploads 静态挂载能取回原字节（端到端闭环）"""
+        course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+
+        resp = client.post(
+            f"/api/courses/{course_id}/slides",
+            files=[_file_part("取回测试.png")],
+        )
+        assert resp.status_code == 200
+
+        image_path = resp.json()["slides"][0]["image_path"]
+        served = client.get(image_path)
+
+        assert served.status_code == 200
+        assert served.content == PNG_BYTES
+
+    def test_upload_html_slide_served_statically(self, client: TestClient) -> None:
+        """HTML 幻灯片（S3 增补）：上传后静态取回 text/html，课堂页按后缀用 iframe 渲染"""
+        course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+        html_bytes = "<!doctype html><html><body><h1>第一页</h1></body></html>".encode("utf-8")
+
+        resp = client.post(
+            f"/api/courses/{course_id}/slides",
+            files=[_file_part("第1页.html", content=html_bytes, mime="text/html")],
+        )
+
+        assert resp.status_code == 200
+        slide = resp.json()["slides"][0]
+        assert slide["image_path"].endswith(".html")
+        served = client.get(slide["image_path"])
+        assert served.status_code == 200
+        assert "text/html" in served.headers["content-type"]
+        assert served.content == html_bytes
+
+
+@pytest.mark.usefixtures("clean_uploads")
+class TestDeleteCourse:
+    """课程删除（S3 增补）：一条 ORM 级联链删到底，磁盘课件同步清理"""
+
+    def test_delete_course_returns_204_and_cascades(self, client: TestClient) -> None:
+        course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+        session_id = client.post("/api/sessions", json={"course_id": course_id}).json()["id"]
+        client.post(f"/api/sessions/{session_id}/start")  # 制造会话子资源（session_start 事件）
+
+        resp = client.delete(f"/api/courses/{course_id}")
+        assert resp.status_code == 204  # 成功但无返回体，resp.json() 会炸所以不断言 body
+
+        # 课程没了：404 而不是返回 null 让前端猜
+        assert client.get(f"/api/courses/{course_id}").status_code == 404
+        # 级联链生效：课程下的会话也没了（孤儿数据静默残留是删除功能最大的暗坑）
+        remaining = [
+            s for s in client.get("/api/sessions").json() if s["course_id"] == course_id
+        ]
+        assert remaining == []
+        # 二次删除：资源不存在 → 404
+        assert client.delete(f"/api/courses/{course_id}").status_code == 404
+
+    def test_delete_course_removes_slide_files_from_disk(self, client: TestClient) -> None:
+        course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+
+        upload = client.post(
+            f"/api/courses/{course_id}/slides",
+            files=[_file_part("待清理.png")],
+        )
+        assert upload.status_code == 200
+        disk_dir = Path("uploads") / "courses" / str(course_id)
+        assert disk_dir.exists()  # 前置确认：上传后磁盘真的有目录
+
+        assert client.delete(f"/api/courses/{course_id}").status_code == 204
+        assert not disk_dir.exists()  # 删除后磁盘课件一并清掉，不留垃圾文件

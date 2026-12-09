@@ -34,6 +34,14 @@ export function endSession(sessionId: number): Promise<LessonSession> {
   return request<LessonSession>(`/sessions/${sessionId}/end`, { method: 'POST' })
 }
 
+/** 翻页：not_started 是备课预览（不记事件）；ongoing/paused 记 slide_change 事件 */
+export function updateSlide(sessionId: number, slide: number): Promise<LessonSession> {
+  return request<LessonSession>(`/sessions/${sessionId}/slide`, {
+    method: 'PUT',
+    body: JSON.stringify({ slide }),
+  })
+}
+
 /** 按时间顺序取本次试讲的全部课堂事件 */
 export function fetchEvents(sessionId: number): Promise<ClassroomEvent[]> {
   return request<ClassroomEvent[]>(`/sessions/${sessionId}/events`)

@@ -18,8 +18,9 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
-      // 只有带请求体的才需要 Content-Type；GET 带 header 反而是噪音
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      // 只有 JSON 字符串体才带 Content-Type；FormData 必须让浏览器自己设
+      // （multipart 要带 boundary 分隔符，手动设 application/json 会把文件搞坏）
+      ...(typeof options.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers,
     },
   })
@@ -35,6 +36,9 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     }
     throw new ApiError(response.status, detail)
   }
+
+  // 204 No Content：删除等操作的应答没有 body，response.json() 会抛异常，先短路返回
+  if (response.status === 204) return undefined as T
 
   return (await response.json()) as T
 }
