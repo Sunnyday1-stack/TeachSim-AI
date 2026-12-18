@@ -46,11 +46,34 @@ const router = createRouter({
       name: 'report',
       component: () => import('@/views/ReportView.vue'),
     },
+    // 兜底路由：敲错地址/资源已删时进 404 页，而不是停在空白页（S4：消灭死路）
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue'),
+    },
   ],
   // 跳转后回到页顶——沉浸首屏往下滚后进别的页，不重置会停在半截
   scrollBehavior() {
     return { top: 0 }
   },
+})
+
+// 每页设置浏览器标题：多标签页时也能一眼区分（展示/录屏更利落）
+const ROUTE_TITLES: Record<string, string> = {
+  workbench: '工作台',
+  'course-list': '课程管理',
+  'course-create': '新建试讲',
+  'slide-upload': '课件与步骤',
+  'student-config': '学生配置',
+  classroom: '课堂',
+  report: '试讲报告',
+  'not-found': '页面不存在',
+}
+
+router.afterEach((to) => {
+  const title = ROUTE_TITLES[String(to.name)]
+  document.title = title ? `${title} · TeachSim AI` : 'TeachSim AI'
 })
 
 export default router

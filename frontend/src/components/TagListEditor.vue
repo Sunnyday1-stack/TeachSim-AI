@@ -75,7 +75,7 @@ function remove(index: number): void {
 
 .tag-editor__empty {
   font-size: var(--font-size-aux);
-  color: var(--ink-400);
+  color: var(--text-aux);
 }
 
 .tag-editor__row {

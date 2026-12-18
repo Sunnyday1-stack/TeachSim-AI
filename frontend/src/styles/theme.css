@@ -1,29 +1,49 @@
 /* ============================================================
-   纸墨主题（定案 token，全项目唯一来源）
-   参考：库街区 mc.kurogames.com 浅色纸墨美学
-   原则：零 box-shadow，层次靠 1px 边框 + 底色差；圆角 2/3px
+   夜课 · 黑板主题（全项目唯一 token 来源）
+   语义：教室夜课——黑板绿底、粉笔白字、粉笔金强调
+   原则：零 box-shadow 分层（靠 1px 边框 + 明度差）；圆角 2/3px 封顶；
+        只有弹窗和主按钮 hover 允许微弱光晕
    ============================================================ */
 
 :root {
-  /* 底色：宣纸三层 */
-  --bg-base: #faf8f4; /* 页面底 */
-  --bg-surface: #ffffff; /* 卡片/面板 */
-  --bg-subtle: #f3f0ea; /* 次级区块/表头 */
+  /* ---------- 底：教室四层 ---------- */
+  --bg-page: radial-gradient(120% 90% at 50% 0%, #17231f 0%, #0f1714 70%);
+  --bg-base: #0f1714; /* 页面底 */
+  --bg-surface: #1e2c27; /* 面板 */
+  --bg-raised: #22322c; /* 弹窗/下拉（比面板亮一档） */
+  --bg-inset: #16211d; /* 输入井/pre（比面板暗一档） */
+  --bg-hover: rgba(255, 255, 255, 0.04);
+  --screen: #0b1210; /* 课件投影幕衬边 */
+  --board: radial-gradient(circle at 30% 20%, #1f332c 0%, #14201c 75%);
 
-  /* 墨色（文字三阶） */
-  --ink-900: #1c1a17; /* 主文字 */
-  --ink-600: #5c5751; /* 正文 */
-  --ink-400: #98928a; /* 辅助/占位 */
+  /* ---------- 边 ---------- */
+  --border: rgba(255, 255, 255, 0.08); /* 面板/分隔线（装饰性） */
+  --border-control: rgba(255, 255, 255, 0.3); /* 表单控件描边（WCAG 1.4.11） */
+  --border-strong: rgba(255, 255, 255, 0.16); /* 弹窗/下拉描边 */
 
-  /* 金（唯一主强调色） */
-  --gold-600: #a67c3d;
-  --gold-700: #8c6631; /* hover/按下 */
-  --gold-100: #f0e7d8; /* 浅金底（标签/选中态） */
+  /* ---------- 字：粉笔三阶 ---------- */
+  --text-primary: #f2efe6;
+  --text-secondary: #a8b0a6;
+  --text-aux: #8e978d; /* 4.8:1，仅辅助说明 */
+  --text-placeholder: #7c857c; /* 仅占位/图标/禁用 */
 
-  /* 边框 */
-  --border: #e3dfd7;
+  /* ---------- 色 ---------- */
+  --gold: #e8b963;
+  --gold-hover: #f2cb7e;
+  --gold-tint: rgba(232, 185, 99, 0.14);
+  --ink-on-gold: #14201c; /* 金底上的文字必须用深墨，不能用白 */
+  --red: #e57368;
+  --green: #6fbf8f;
+  --blue: #7fb4e6;
+  --warn: #e39a5c;
 
-  /* 字体：尺寸五档，正文 14 行高 1.7，字重只用 400-500 */
+  /* ---------- 光（仅两处允许） ---------- */
+  --glow-gold: 0 4px 18px rgba(232, 185, 99, 0.28);
+  --glow-dialog: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+  /* ---------- 形 / 字 ---------- */
+  --radius-control: 2px;
+  --radius-panel: 3px;
   --font-family:
     'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', -apple-system,
     BlinkMacSystemFont, sans-serif;
@@ -32,59 +52,180 @@
   --font-size-h2: 18px; /* 区块标题 */
   --font-size-body: 14px; /* 正文 */
   --font-size-aux: 12px; /* 辅助说明 */
+  --lh-body: 1.7;
 
-  /* 圆角：控件 2px，面板 3px 封顶 */
-  --radius-control: 2px;
-  --radius-panel: 3px;
+  /* ---------- 间距（4 的倍数） ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
 
-  /* 动效：路由转场 fade + 上移 8px，240ms；hover 只过渡颜色 0.25s */
+  /* ---------- 容器三档 ---------- */
+  --w-form: 720px;
+  --w-list: 880px;
+  --w-room: 1440px;
+
+  /* ---------- 焦点 / 状态 ---------- */
+  --focus-ring: rgba(232, 185, 99, 0.85);
+  --empty-border: 1px dashed rgba(255, 255, 255, 0.16);
+  --mask: rgba(9, 14, 12, 0.72);
+  --skeleton-a: rgba(255, 255, 255, 0.05);
+  --skeleton-b: rgba(255, 255, 255, 0.1);
+
+  /* ---------- 动效（克制：只做透明度/位移/颜色） ---------- */
   --ease-page: cubic-bezier(0.6, 0, 0.4, 1);
-  --duration-page: 240ms;
-  --duration-hover: 250ms;
-
-  /* 数字用等宽数字（时间戳、统计数据） */
-  font-variant-numeric: tabular-nums;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-page: 240ms;
+  --dur-hover: 250ms;
+  --dur-slide: 280ms;
+  --stagger: 60ms;
 }
 
-/* ---------- Element Plus 变量映射：让组件库也穿纸墨外衣 ---------- */
-:root {
-  --el-color-primary: var(--gold-600);
-  --el-color-primary-dark-2: var(--gold-700);
-  --el-color-primary-light-3: #c0a06d;
-  --el-color-primary-light-5: #d3b992;
-  --el-color-primary-light-7: #e4d5b8;
-  --el-color-primary-light-8: var(--gold-100);
-  --el-color-primary-light-9: #f7f3eb;
-  --el-border-radius-base: var(--radius-control);
-  --el-border-color: var(--border);
+/* ============================================================
+   Element Plus 深色接入
+   官方 dark 包只把主色留成蓝，这里整段换成粉笔金及其「暗化阶梯」，
+   否则 tag / hover / plain 按钮会串蓝
+   ============================================================ */
+html.dark {
+  /* 主色：粉笔金 + 暗化阶梯（light-N = 与面板底混合，越大越暗） */
+  --el-color-primary: var(--gold);
+  --el-color-primary-dark-2: #f2cb7e;
+  --el-color-primary-light-3: #b8964f;
+  --el-color-primary-light-5: #8f7745;
+  --el-color-primary-light-7: #5f563a;
+  --el-color-primary-light-8: #454a33;
+  --el-color-primary-light-9: #2f3629;
+
+  /* 语义色 */
+  --el-color-success: var(--green);
+  --el-color-success-dark-2: #8fd0aa;
+  --el-color-success-light-3: #54896b;
+  --el-color-success-light-5: #42634f;
+  --el-color-success-light-7: #33483b;
+  --el-color-success-light-8: #2b3d32;
+  --el-color-success-light-9: #22312a;
+
+  --el-color-warning: var(--warn);
+  --el-color-warning-dark-2: #eeb37f;
+  --el-color-warning-light-3: #a9764a;
+  --el-color-warning-light-5: #7d5a3c;
+  --el-color-warning-light-7: #58432f;
+  --el-color-warning-light-8: #45372a;
+  --el-color-warning-light-9: #33291f;
+
+  --el-color-danger: var(--red);
+  --el-color-danger-dark-2: #ee948b;
+  --el-color-danger-light-3: #a8574f;
+  --el-color-danger-light-5: #7d4440;
+  --el-color-danger-light-7: #583431;
+  --el-color-danger-light-8: #452c2a;
+  --el-color-danger-light-9: #332321;
+
+  --el-color-error: var(--red);
+  --el-color-error-dark-2: #ee948b;
+  --el-color-error-light-3: #a8574f;
+  --el-color-error-light-5: #7d4440;
+  --el-color-error-light-7: #583431;
+  --el-color-error-light-8: #452c2a;
+  --el-color-error-light-9: #332321;
+
+  --el-color-info: var(--text-aux);
+  --el-color-info-dark-2: #a3aba1;
+  --el-color-info-light-3: #6b736a;
+  --el-color-info-light-5: #515a52;
+  --el-color-info-light-7: #3c443e;
+  --el-color-info-light-8: #313833;
+  --el-color-info-light-9: #262e29;
+
+  /* 底 */
+  --el-bg-color: var(--bg-surface);
+  --el-bg-color-page: var(--bg-base);
+  --el-bg-color-overlay: var(--bg-raised);
+
+  /* 填充 */
+  --el-fill-color-blank: var(--bg-surface);
+  --el-fill-color: #24332d;
+  --el-fill-color-light: #202e28;
+  --el-fill-color-lighter: #1b2823;
+  --el-fill-color-extra-light: #18241f;
+  --el-fill-color-dark: #283831;
+  --el-fill-color-darker: #2e4038;
+
+  /* 字 */
+  --el-text-color-primary: var(--text-primary);
+  --el-text-color-regular: var(--text-primary);
+  --el-text-color-secondary: var(--text-secondary);
+  --el-text-color-placeholder: var(--text-placeholder);
+  --el-text-color-disabled: rgba(255, 255, 255, 0.28);
+
+  /* 边：控件用强描边，分隔线用弱描边 */
+  --el-border-color: var(--border-control);
   --el-border-color-light: var(--border);
   --el-border-color-lighter: var(--border);
-  --el-text-color-primary: var(--ink-900);
-  --el-text-color-regular: var(--ink-600);
-  --el-text-color-secondary: var(--ink-400);
-  --el-text-color-placeholder: var(--ink-400);
-  --el-bg-color-page: var(--bg-base);
-  --el-fill-color-light: var(--bg-subtle);
-  --el-fill-color-lighter: var(--bg-subtle);
+  --el-border-color-extra-light: var(--border);
+  --el-border-color-dark: rgba(255, 255, 255, 0.38);
+  --el-border-color-darker: rgba(255, 255, 255, 0.45);
+  --el-border-color-hover: rgba(255, 255, 255, 0.45);
+  --el-disabled-text-color: rgba(255, 255, 255, 0.28);
+  --el-disabled-bg-color: var(--bg-inset);
+  --el-disabled-border-color: var(--border);
+
+  /* 遮罩 */
+  --el-mask-color: var(--mask);
+  --el-mask-color-extra-light: rgba(9, 14, 12, 0.45);
+  --el-overlay-color: var(--mask);
+  --el-overlay-color-light: rgba(9, 14, 12, 0.6);
+  --el-overlay-color-lighter: var(--mask);
+
+  /* 阴影：零阴影原则，下拉/弹窗靠边框 + 明度差分层 */
+  --el-box-shadow: none;
+  --el-box-shadow-light: none;
+  --el-box-shadow-lighter: none;
+  --el-box-shadow-dark: var(--glow-dialog);
+
+  /* 形 / 字 */
+  --el-border-radius-base: var(--radius-control);
+  --el-border-radius-small: var(--radius-control);
   --el-font-family: var(--font-family);
+  --el-font-size-base: var(--font-size-body);
+  --el-font-weight-primary: 500;
+
+  /* 组件级 */
+  --el-dialog-bg-color: var(--bg-raised);
+  --el-popper-bg-color-light: var(--bg-raised);
+  --el-radio-button-checked-bg-color: var(--gold);
+  --el-radio-button-checked-text-color: var(--ink-on-gold);
+  --el-radio-button-checked-border-color: var(--gold);
+  --el-input-hover-border-color: rgba(255, 255, 255, 0.45);
 }
 
-/* ---------- 基础排版 ---------- */
+/* ============================================================
+   基础排版
+   ============================================================ */
 * {
   box-sizing: border-box;
 }
 
 html {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
+  background: var(--bg-page);
   background-color: var(--bg-base);
-  color: var(--ink-900);
+  color: var(--text-primary);
   font-family: var(--font-family);
   font-size: var(--font-size-body);
-  line-height: 1.7;
+  line-height: var(--lh-body);
+  font-variant-numeric: tabular-nums; /* 时间戳/统计数字等宽，列表不抖 */
   -webkit-font-smoothing: antialiased;
 }
 
@@ -104,22 +245,509 @@ a {
   text-decoration: none;
 }
 
-/* 面板统一样式：白底 + 1px 边框 + 3px 圆角（不用阴影） */
+/* 滚动条：8px 细条，不抢版面 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+::selection {
+  background: rgba(232, 185, 99, 0.28);
+  color: var(--text-primary);
+}
+
+/* 键盘焦点：金环。EP 内部控件自己画焦点态，这里排除避免双环 */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.el-input__inner:focus-visible,
+.el-textarea__inner:focus-visible,
+.el-radio-button__original-radio:focus-visible {
+  outline: none;
+}
+
+/* ============================================================
+   面板 / 悬浮层
+   ============================================================ */
 .panel {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
 }
 
-/* ---------- 路由转场：fade + 上移 8px ---------- */
+/* 可点击面板：hover 只描金边 + 叠一层 4% 白，不上浮、不投影 */
+.panel--lift {
+  transition:
+    border-color var(--dur-hover) var(--ease-page),
+    background-color var(--dur-hover) var(--ease-page);
+}
+
+.panel--lift:hover {
+  border-color: var(--gold);
+  background-image: linear-gradient(var(--bg-hover), var(--bg-hover));
+}
+
+.glass {
+  background: rgba(15, 23, 20, 0.72);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* ============================================================
+   页面骨架（全局唯一一份，视图里不要再写同名 scoped）
+   ============================================================ */
+.page {
+  margin: 0 auto;
+  padding: var(--sp-12) var(--sp-6) var(--sp-16);
+}
+
+.page--form {
+  max-width: var(--w-form);
+}
+
+.page--list {
+  max-width: var(--w-list);
+}
+
+.page--room {
+  max-width: var(--w-room);
+  padding: var(--sp-6) var(--sp-6) var(--sp-12);
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+
+.page-title {
+  font-size: var(--font-size-h1);
+  font-weight: 500;
+  margin-bottom: var(--sp-2);
+}
+
+.page-sub {
+  font-size: var(--font-size-aux);
+  color: var(--text-aux);
+  margin-bottom: var(--sp-6);
+}
+
+.page-body {
+  margin-bottom: var(--sp-5);
+}
+
+/* 只有「面板形态」的 page-body 才带内边距；表单页更宽松 */
+.panel.page-body {
+  padding: var(--sp-6);
+}
+
+.page--form .panel.page-body {
+  padding: var(--sp-8);
+}
+
+.page-h2 {
+  font-size: var(--font-size-body);
+  font-weight: 500;
+  margin-bottom: var(--sp-3);
+}
+
+/* 提示条：淡金底 + 左 2px 金竖条，像黑板边上的粉笔批注 */
+.page-hint {
+  margin-top: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--gold-tint);
+  border-left: 2px solid var(--gold);
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+  font-size: var(--font-size-aux);
+  color: var(--text-secondary);
+}
+
+.page-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+}
+
+.flow-steps {
+  margin-bottom: var(--sp-6);
+}
+
+/* ---------- 状态：空态 / 骨架 ---------- */
+.empty-state {
+  padding: var(--sp-12) var(--sp-6);
+  border: var(--empty-border);
+  border-radius: var(--radius-panel);
+  text-align: center;
+}
+
+.empty-state__text {
+  color: var(--text-secondary);
+}
+
+.empty-state__hint {
+  margin-top: var(--sp-1);
+  font-size: var(--font-size-aux);
+  color: var(--text-aux);
+}
+
+.empty-state__action {
+  margin-top: var(--sp-4);
+}
+
+.skeleton {
+  border-radius: var(--radius-panel);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-a) 25%,
+    var(--skeleton-b) 37%,
+    var(--skeleton-a) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.2s linear infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0 50%;
+  }
+}
+
+/* ============================================================
+   Element Plus 组件细修
+   ============================================================ */
+
+/* ---------- 按钮：只过渡颜色，不做位移 ---------- */
+.el-button {
+  font-weight: 500;
+  transition:
+    background-color var(--dur-hover) var(--ease-page),
+    border-color var(--dur-hover) var(--ease-page),
+    color var(--dur-hover) var(--ease-page),
+    box-shadow var(--dur-hover) var(--ease-page);
+}
+
+.el-button:not(.is-disabled):hover {
+  background-color: var(--bg-raised);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* 主按钮：纯金底 + 深墨字（不用白字）+ hover 微弱光晕 + 扫光 */
+.el-button--primary {
+  --el-button-text-color: var(--ink-on-gold);
+  --el-button-bg-color: var(--gold);
+  --el-button-border-color: var(--gold);
+  --el-button-hover-text-color: var(--ink-on-gold);
+  --el-button-hover-bg-color: var(--gold-hover);
+  --el-button-hover-border-color: var(--gold-hover);
+  --el-button-active-text-color: var(--ink-on-gold);
+  --el-button-active-bg-color: var(--gold);
+  --el-button-active-border-color: var(--gold);
+  --el-button-disabled-text-color: rgba(20, 32, 28, 0.55);
+  --el-button-disabled-bg-color: rgba(232, 185, 99, 0.32);
+  --el-button-disabled-border-color: transparent;
+  --el-button-outline-color: var(--gold);
+  position: relative;
+  overflow: hidden;
+}
+
+.el-button--primary:not(.is-disabled):hover {
+  background-color: var(--gold-hover);
+  border-color: var(--gold-hover);
+  color: var(--ink-on-gold);
+  box-shadow: var(--glow-gold);
+}
+
+.el-button--primary.is-plain {
+  --el-button-text-color: var(--gold);
+  --el-button-bg-color: var(--gold-tint);
+  --el-button-border-color: rgba(232, 185, 99, 0.4);
+  --el-button-hover-text-color: var(--ink-on-gold);
+  --el-button-hover-bg-color: var(--gold);
+  --el-button-hover-border-color: var(--gold);
+}
+
+.el-button--primary.is-plain:not(.is-disabled):hover {
+  background-color: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink-on-gold);
+}
+
+/* 扫光：主按钮 hover 时一道高光从左划到右（低频使用） */
+.el-button--primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+}
+
+.el-button--primary:not(.is-disabled):hover::after {
+  animation: sheen 900ms var(--ease-page);
+}
+
+/* 文字按钮：hover 淡金底（基础色留给 EP 按 type 决定：primary 金、danger 红） */
+.el-button.is-text:not(.is-disabled):hover {
+  background-color: var(--gold-tint);
+  color: var(--gold);
+}
+
+/* 危险按钮：hover 走红色系，不能被通用 hover 染成金色（删除/结束试讲/移除都是破坏性操作） */
+.el-button--danger.is-plain:not(.is-disabled):hover {
+  background-color: var(--bg-raised);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.el-button.is-text.el-button--danger:not(.is-disabled):hover {
+  background-color: rgba(229, 115, 104, 0.14);
+  color: var(--red);
+}
+
+/* ---------- 输入 / 文本域 / 下拉：内描边 + 焦点金环 ---------- */
+.el-input,
+.el-textarea {
+  --el-input-bg-color: var(--bg-inset);
+  --el-input-text-color: var(--text-primary);
+  --el-input-placeholder-color: var(--text-placeholder);
+  --el-input-border-color: var(--border-control);
+  --el-input-hover-border-color: rgba(255, 255, 255, 0.45);
+  --el-input-focus-border-color: var(--gold);
+  --el-input-icon-color: var(--text-placeholder);
+}
+
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  background-color: var(--bg-inset);
+}
+
+.el-input__wrapper:hover,
+.el-textarea__inner:hover,
+.el-select__wrapper.is-hovering:not(.is-focused) {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45) inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow:
+    0 0 0 1px var(--gold) inset,
+    0 0 0 3px rgba(232, 185, 99, 0.16);
+}
+
+.el-select {
+  --el-select-input-focus-border-color: var(--gold);
+  --el-select-input-color: var(--text-placeholder);
+}
+
+.el-select__selected-item {
+  color: var(--text-primary);
+}
+
+.el-select__placeholder.is-transparent {
+  color: var(--text-placeholder);
+}
+
+.el-input-number__increase,
+.el-input-number__decrease {
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+}
+
+/* ---------- 下拉浮层：零阴影，靠描边 + 更亮的面分层 ---------- */
+.el-popper.is-light {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+}
+
+.el-select-dropdown__item {
+  color: var(--text-secondary);
+}
+
+.el-select-dropdown__item.is-hovering {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.el-select-dropdown__item.is-selected {
+  color: var(--gold);
+  font-weight: 500;
+}
+
+/* ---------- 弹窗 / 确认框 / 消息 ---------- */
+.el-dialog {
+  background: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--glow-dialog);
+}
+
+.el-dialog__title {
+  font-size: var(--font-size-h2);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.el-dialog__body {
+  color: var(--text-secondary);
+}
+
+.el-message-box {
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--glow-dialog);
+}
+
+.el-message-box__title {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.el-message-box__content {
+  color: var(--text-secondary);
+}
+
+.el-message {
+  border-radius: var(--radius-panel);
+}
+
+.el-overlay {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* ---------- 标签：淡金底 + 金字 + 2px 圆角 ---------- */
+.el-tag {
+  --el-tag-border-radius: var(--radius-control);
+  font-weight: 500;
+}
+
+/* ---------- 步骤条：13px 标题，进行中 500 字重（EP 默认 700 太重） ---------- */
+.el-step__title {
+  font-size: 13px;
+  line-height: 32px;
+  color: var(--text-aux);
+}
+
+.el-step__title.is-process {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.el-step__title.is-success {
+  color: var(--text-secondary);
+}
+
+.el-step__title.is-wait {
+  color: var(--text-aux);
+}
+
+.el-step__icon {
+  background: var(--bg-inset);
+}
+
+.el-step__icon-inner {
+  font-weight: 500;
+}
+
+.el-step__head.is-process {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.el-step__head.is-wait {
+  color: var(--text-placeholder);
+  border-color: var(--border-strong);
+}
+
+.el-step__head.is-success {
+  color: var(--green);
+  border-color: var(--green);
+}
+
+.el-step__line {
+  background-color: var(--border-strong);
+}
+
+/* ---------- 单选按钮组：选中金底深墨字（EP 默认取 --el-color-white） ---------- */
+.el-radio-button__inner {
+  background: var(--bg-surface);
+  outline-color: var(--border-control);
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.el-radio-button__inner:hover {
+  color: var(--gold);
+}
+
+.el-radio-button.is-active .el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner {
+  background-color: var(--gold);
+  outline-color: var(--gold);
+  color: var(--ink-on-gold);
+}
+
+/* ---------- 表单标签 ---------- */
+.el-form-item__label {
+  color: var(--text-secondary);
+}
+
+/* ---------- 加载遮罩：深色 + 金色 spinner ---------- */
+.el-loading-mask {
+  background-color: var(--mask);
+}
+
+.el-loading-spinner .el-loading-text {
+  color: var(--text-aux);
+}
+
+/* ============================================================
+   动效：路由转场 / 列表错峰 / 入场关键帧
+   ============================================================ */
+
+/* 路由进出：先出后进（App.vue mode="out-in"），只做透明度 + 8px 位移 */
 .page-enter-active {
   transition:
-    opacity var(--duration-page) var(--ease-page),
-    transform var(--duration-page) var(--ease-page);
+    opacity var(--dur-page) var(--ease-page),
+    transform var(--dur-page) var(--ease-page);
 }
 
 .page-leave-active {
-  transition: opacity 160ms var(--ease-page);
+  transition:
+    opacity 180ms var(--ease-page),
+    transform 180ms var(--ease-page);
 }
 
 .page-enter-from {
@@ -129,17 +757,182 @@ a {
 
 .page-leave-to {
   opacity: 0;
+  transform: translateY(-6px);
 }
 
-/* ---------- 列表错峰进场（60ms 步进，列表项加 style="--i: n"） ---------- */
+/* 列表错峰进场：列表项加 style="--i: n"，每档延迟 60ms */
 .list-item-enter-active {
   transition:
-    opacity var(--duration-page) var(--ease-page),
-    transform var(--duration-page) var(--ease-page);
-  transition-delay: calc(var(--i, 0) * 60ms);
+    opacity var(--dur-page) var(--ease-out),
+    transform var(--dur-page) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * var(--stagger));
 }
 
 .list-item-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(12px);
+}
+
+.list-item-move {
+  transition: transform 300ms var(--ease-out);
+}
+
+.list-item-leave-active {
+  transition: opacity 160ms var(--ease-page);
+}
+
+.list-item-leave-to {
+  opacity: 0;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheen {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.fade-up {
+  animation: fade-up 420ms var(--ease-out) both;
+}
+
+/* ============================================================
+   响应式：窄屏收紧页面留白
+   ============================================================ */
+@media (max-width: 760px) {
+  .page,
+  .page--room {
+    padding: var(--sp-8) var(--sp-4) var(--sp-12);
+  }
+
+  .page--form .panel.page-body,
+  .panel.page-body {
+    padding: var(--sp-5);
+  }
+
+  /* 标题栏 / 操作行允许换行，避免按钮被挤出屏幕 */
+  .page-head {
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+  }
+
+  .page-actions {
+    flex-wrap: wrap;
+  }
+
+  .page-actions .el-button {
+    flex: 1 1 auto;
+    margin-left: 0;
+  }
+
+  .empty-state {
+    padding: var(--sp-8) var(--sp-4);
+  }
+
+  /* 步骤条三格在窄屏收紧字号 */
+  .flow-steps .el-step__title {
+    font-size: var(--font-size-aux) !important;
+  }
+
+  /* 表单控件统一 16px：iOS Safari 聚焦时不会自动放大页面 */
+  input,
+  textarea,
+  .el-input__inner,
+  .el-textarea__inner {
+    font-size: 16px !important;
+  }
+
+  /* 弹窗在手机上几乎占满宽度（Element Plus 固定 width 会撑出屏幕） */
+  .el-dialog {
+    width: calc(100vw - 24px) !important;
+    max-width: none;
+    margin: 5vh auto !important;
+  }
+
+  .el-dialog__body {
+    padding: var(--sp-4) !important;
+  }
+
+  .el-message-box {
+    width: calc(100vw - 32px) !important;
+    max-width: 420px;
+  }
+}
+
+/* ============================================================
+   打印报告：浅色纸面 + 隐藏导航，浏览器「另存为 PDF」直接可用
+   ============================================================ */
+@media print {
+  html.dark {
+    --bg-page: #fff;
+    --bg-base: #fff;
+    --bg-surface: #fff;
+    --bg-inset: #fff;
+    --border: #d9d9d9;
+    --border-strong: #a6a6a6;
+    --text-primary: #111;
+    --text-secondary: #333;
+    --text-aux: #666;
+    --gold: #8c6631;
+    --red: #b33;
+    --green: #2e7d32;
+    --warn: #a05a12;
+    --gold-tint: #f5f0e6;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  .app__nav,
+  .page-nav {
+    display: none !important;
+  }
+
+  .panel,
+  .report-student {
+    background: #fff !important;
+    border: 1px solid #d9d9d9 !important;
+    break-inside: avoid;
+  }
+
+  .report-block {
+    break-inside: avoid;
+  }
+}
+
+/* ============================================================
+   尊重「减少动态效果」的系统偏好：动效是加分项，不是阅读障碍
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
 }

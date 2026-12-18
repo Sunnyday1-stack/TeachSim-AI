@@ -37,13 +37,13 @@ def generate(session_id: int, db: Session = Depends(get_db)) -> ReportOut:
         raise HTTPException(status_code=409, detail=f"状态转换冲突：{e}")
 
     course = db.get(Course, session.course_id)
-    teacher_texts = [
-        seg.text
-        for seg in db.query(TranscriptSegment)
-        .filter(TranscriptSegment.session_id == session_id, TranscriptSegment.speaker_type == "teacher")
-        .order_by(TranscriptSegment.start_ms)
+    all_segments = (
+        db.query(TranscriptSegment)
+        .filter(TranscriptSegment.session_id == session_id)
+        .order_by(TranscriptSegment.start_ms, TranscriptSegment.id)
         .all()
-    ]
+    )
+    teacher_texts = [seg.text for seg in all_segments if seg.speaker_type == "teacher"]
     events = (
         db.query(ClassroomEvent)
         .filter(ClassroomEvent.session_id == session_id)
@@ -58,6 +58,8 @@ def generate(session_id: int, db: Session = Depends(get_db)) -> ReportOut:
         states,
         course.concepts_json,
         [s.name for s in course.students],  # 点名判定需要学生名单（和 teacher.py 同款）
+        transcript=all_segments,            # S5：课堂流程复现
+        students=course.students,           # S5：每个学生的明细
     )
 
     # 模型列名是 *_json（存储层），面单字段不带 _json（接口层）
@@ -67,6 +69,8 @@ def generate(session_id: int, db: Session = Depends(get_db)) -> ReportOut:
         strengths_json=result["strengths"],
         improvements_json=result["improvements"],
         coverage_json=result["coverage"],
+        students_json=result["students"],
+        timeline_json=result["timeline"],
     )
     db.add(report)
     db.flush()  # 必须 flush 才能拿到 report.id——不 flush 这里是 None，事件里就存了个 null
@@ -93,6 +97,8 @@ def generate(session_id: int, db: Session = Depends(get_db)) -> ReportOut:
         strengths=report.strengths_json,
         improvements=report.improvements_json,
         coverage=report.coverage_json,
+        students=report.students_json or [],
+        timeline=report.timeline_json or [],
         generated_at=report.generated_at,
     )
 
@@ -108,5 +114,7 @@ def get_report(session_id: int, db: Session = Depends(get_db)) -> ReportOut:
         strengths=report.strengths_json,
         improvements=report.improvements_json,
         coverage=report.coverage_json,
+        students=report.students_json or [],
+        timeline=report.timeline_json or [],
         generated_at=report.generated_at,
     )

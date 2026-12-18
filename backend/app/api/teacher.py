@@ -49,6 +49,7 @@ def teacher_speak(
         speaker_type="teacher",
         start_ms=_now_ms(),
         text=data.text,
+        confidence=data.confidence,
     )
     db.add(teacher_seg)
     db.flush()  # 拿 teacher_seg.id，后面事件要引用它作证据
@@ -69,8 +70,40 @@ def teacher_speak(
     student_out = None
     student_seg_id = None
     if selected is not None:
-        # 4) 回应生成（S1 模板规则，确定性）
-        response = generate_response(selected, concepts_hit, trigger["type"] == "question")
+        # 4) 回应生成（S5：LLM 智能体 + 模板兜底；调度仍是规则引擎）
+        # 把学生档案、本节课状态、教师原句、命中知识点、当前步骤、最近对话一起交给 LLM；
+        # 任何失败（没 key/超时/格式不对）内部自动回退模板，课堂不中断
+        recent_segments = (
+            db.query(TranscriptSegment)
+            .filter(
+                TranscriptSegment.session_id == session.id,
+                TranscriptSegment.id < teacher_seg.id,
+            )
+            .order_by(TranscriptSegment.id.desc())
+            .limit(6)
+            .all()
+        )[::-1]  # 倒序取最近 6 条再翻回正序（按时间先后喂给 LLM）
+        name_by_id = {s.id: s.name for s in course.students}
+        recent_dialogue = [
+            {
+                "speaker": "老师" if seg.speaker_type == "teacher" else name_by_id.get(seg.speaker_id, "学生"),
+                "text": seg.text,
+            }
+            for seg in recent_segments
+        ]
+        steps = course.lesson_steps_json or []
+        current_step = steps[session.current_slide] if 0 <= session.current_slide < len(steps) else None
+
+        response = generate_response(
+            selected,
+            concepts_hit,
+            trigger["type"] == "question",
+            teacher_text=data.text,
+            state=states[selected.id],
+            course=course,
+            current_step=current_step,
+            recent_dialogue=recent_dialogue,
+        )
 
         seg = TranscriptSegment(
             session_id=session.id,

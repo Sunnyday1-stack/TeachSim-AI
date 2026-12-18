@@ -1,7 +1,6 @@
 # 课程接口测试。核心技巧：用 dependency_overrides 把 get_db 替换成内存库，
 # 接口代码零改动、不污染磁盘上的 teachsim.db
 import io
-import shutil
 from pathlib import Path
 
 import pytest
@@ -169,6 +168,7 @@ def test_list_courses_returns_summary_newest_first(client: TestClient) -> None:
     second_payload = _course_payload()
     second_payload["title"] = "第二门课"
     second_payload["students"] = []  # 空名单课程也允许（先建课后配学生）
+    second_payload["lesson_steps"] = ["导入"]  # 故意和第一门不同，验完成度字段
     second_id = client.post("/api/courses", json=second_payload).json()["id"]
 
     resp = client.get("/api/courses")
@@ -180,6 +180,8 @@ def test_list_courses_returns_summary_newest_first(client: TestClient) -> None:
 
     newest = body[0]
     assert newest["student_count"] == 0  # 摘要里的人数来自学生表，不是猜的
+    assert newest["slide_count"] == 0    # 还没传课件
+    assert newest["step_count"] == 1     # 完成度数字直接在摘要里，前端不用再发详情请求
     assert newest["title"] == "第二门课"
     # 摘要面单不该泄露完整详情字段（存/传分离的契约检查）
     assert "students" not in newest
@@ -187,6 +189,21 @@ def test_list_courses_returns_summary_newest_first(client: TestClient) -> None:
 
     oldest = body[1]
     assert oldest["student_count"] == 3  # _course_payload 带了 3 名学生
+    assert oldest["step_count"] == 3
+
+
+def test_list_courses_slide_count_updates_after_upload(client: TestClient) -> None:
+    """上传课件后重拉列表，slide_count 要跟着变——完成度三格的数据源就是摘要接口"""
+    course_id = client.post("/api/courses", json=_course_payload()).json()["id"]
+    assert client.get("/api/courses").json()[0]["slide_count"] == 0
+
+    client.post(
+        f"/api/courses/{course_id}/slides",
+        files=[_file_part("第1页.png"), _file_part("第2页.png")],
+    )
+
+    body = client.get("/api/courses").json()
+    assert body[0]["slide_count"] == 2
 
 
 def test_list_courses_empty(client: TestClient) -> None:
@@ -204,18 +221,17 @@ PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"0" * 100
 
 
 @pytest.fixture()
-def clean_uploads():
-    """上传测试会把真实文件写进 backend/uploads/courses/<id>/，测完只清理测试新增的目录
+def sandbox_uploads(tmp_path, monkeypatch):
+    """把工作目录切到临时目录，让所有磁盘写入都落在 tmp 里。
 
-    只删「测试开始前不存在」的子目录——不碰开发者手动测试时留下的真实课件
+    为什么必须切目录：接口里的 Path("uploads") 是相对路径（相对当前工作目录），
+    而内存库里的 course_id 从 1 开始分配——和开发者真实课件目录 uploads/courses/1 撞车。
+    删除课程测试会 rmtree 这个目录，于是把真实课件一起删掉（2026-12-10 踩过这个坑，
+    用户的 3 页 HTML 课件被测试清掉）。切到 tmp 后，StaticFiles 的相对目录也跟着走，
+    上传 → 静态取回的端到端断言依然成立。
     """
-    root = Path("uploads/courses")
-    before = set(root.iterdir()) if root.exists() else set()
+    monkeypatch.chdir(tmp_path)
     yield
-    if root.exists():
-        for child in root.iterdir():
-            if child not in before:
-                shutil.rmtree(child, ignore_errors=True)
 
 
 def _file_part(name: str, content: bytes = PNG_BYTES, mime: str = "image/png"):
@@ -223,7 +239,7 @@ def _file_part(name: str, content: bytes = PNG_BYTES, mime: str = "image/png"):
     return ("files", (name, io.BytesIO(content), mime))
 
 
-@pytest.mark.usefixtures("clean_uploads")
+@pytest.mark.usefixtures("sandbox_uploads")
 class TestUploadSlides:
     def test_upload_slides_success(self, client: TestClient) -> None:
         """上传成功：面单带 slides、磁盘文件用 uuid 重命名、原文件名只留展示"""
@@ -316,7 +332,7 @@ class TestUploadSlides:
         assert served.content == html_bytes
 
 
-@pytest.mark.usefixtures("clean_uploads")
+@pytest.mark.usefixtures("sandbox_uploads")
 class TestDeleteCourse:
     """课程删除（S3 增补）：一条 ORM 级联链删到底，磁盘课件同步清理"""
 

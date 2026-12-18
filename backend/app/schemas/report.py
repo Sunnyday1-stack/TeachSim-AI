@@ -12,4 +12,6 @@ class ReportOut(BaseModel):
     strengths: list[str]    # 亮点（每条一句话）
     improvements: list[str] # 改进建议（每条一句话）
     coverage: list[dict]    # 每个知识点的覆盖情况，形状见 report_generator
+    students: list[dict] = []  # S5：每个学生的档案 + 课堂表现明细
+    timeline: list[dict] = []  # S5：课堂流程时间线（教师发言 / 学生回应 / 翻页）
     generated_at: datetime

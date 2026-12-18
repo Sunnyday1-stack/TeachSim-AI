@@ -43,7 +43,15 @@ class StudentProfile(Base):
     questioning: Mapped[str] = mapped_column(String(10), default="medium")         # low/medium/high
     personality_tags_json: Mapped[list] = mapped_column(JSON, default=list)
 
+    persona_prompt:Mapped[str] = mapped_column(String(1000),default="")
     course: Mapped[Course] = relationship(back_populates="students")
+
+    @property
+    def personality_tags(self) -> list:
+        """存储列叫 personality_tags_json，面单字段叫 personality_tags。
+        StudentProfileOut.model_validate(ORM对象) 按属性名取数——没有这个 property
+        它会静默用默认值 []，性格标签就永远传不回前端（S5 修过）"""
+        return self.personality_tags_json
     states: Mapped[list["StudentState"]] = relationship(
         back_populates="profile", cascade="all, delete-orphan"
     )
@@ -131,6 +139,30 @@ class EvaluationReport(Base):
     strengths_json: Mapped[list] = mapped_column(JSON, default=list)
     improvements_json: Mapped[list] = mapped_column(JSON, default=list)
     coverage_json: Mapped[list] = mapped_column(JSON, default=list)
+    # S5 课堂回顾增强：每个学生的表现明细 + 课堂流程时间线（复现老师思路与内容）
+    students_json: Mapped[list] = mapped_column(JSON, default=list)
+    timeline_json: Mapped[list] = mapped_column(JSON, default=list)
     generated_at: Mapped[datetime] = mapped_column(default=datetime.now)
 
     session: Mapped[LessonSession] = relationship(back_populates="report")
+
+class StudentPreset(Base):
+    """不属于任何课程的预设学生，供学生配置页「从预设导入」。
+
+    按 knowledge_level 天然分三档（beginner/intermediate/advanced = 低/中/高），
+    前端按这个字段分组渲染；老师把调好的学生「存为预设」也存到这张表
+    """
+    __tablename__ = "student_presets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50))
+    knowledge_level: Mapped[str] = mapped_column(String(20), default="beginner")
+    participation: Mapped[str] = mapped_column(String(10), default="medium")
+    questioning: Mapped[str] = mapped_column(String(10), default="medium")
+    personality_tags_json: Mapped[list] = mapped_column(JSON, default=list)
+    persona_prompt: Mapped[str] = mapped_column(String(1000), default="")
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+
+    @property
+    def personality_tags(self) -> list:
+        """同 StudentProfile：桥接存储列名与面单字段名"""
+        return self.personality_tags_json

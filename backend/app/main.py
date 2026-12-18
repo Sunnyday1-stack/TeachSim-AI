@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import courses, health, report, sessions, teacher
+from app.api import asr, courses, health, presets, report, sessions, teacher
 from app.core.config import get_settings
 from app.core.database import init_db
 from fastapi.staticfiles import StaticFiles
@@ -33,3 +33,5 @@ app.include_router(courses.router, prefix=settings.api_prefix)
 app.include_router(sessions.router, prefix=settings.api_prefix)
 app.include_router(teacher.router, prefix=settings.api_prefix)
 app.include_router(report.router, prefix=settings.api_prefix)
+app.include_router(presets.router, prefix=settings.api_prefix)
+app.include_router(asr.router, prefix=settings.api_prefix)

@@ -7,6 +7,9 @@ class TeacherUtteranceIn(BaseModel):
     """入参：教师说的这句话"""
 
     text: str = Field(min_length=1, max_length=2000)
+    # S4 语音输入：浏览器 ASR 识别的置信度（0-1），打字输入时不传（None）
+    # design 书约定：TranscriptSegment.confidence 为「接 ASR 后使用」，这里就是接入点
+    confidence: float | None = Field(default=None, ge=0, le=1)
 
 
 class StudentResponseOut(BaseModel):

@@ -7,8 +7,10 @@ __pycache__/
 .pytest_cache/
 .env
 uploads/
+backend/models/
 *.sqlite3
 *.db
 .vscode/
 .idea/
+.trae/
 .DS_Store

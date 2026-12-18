@@ -2,10 +2,12 @@
 # 对应设计书 7.3 接口表：POST /api/courses、GET/PUT /api/courses/{id}、PUT .../students
 # 注意：项目内 import 一律从 app. 开始（uvicorn/pytest 的工作目录是 backend/，根包是 app）
 
+import io  # docx 不是普通文本，要先用 BytesIO 包成文件对象喂给 python-docx
 import shutil
 import uuid
 from pathlib import Path
 
+from docx import Document  # python-docx：解析 .docx（S4 教案上传用）
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
@@ -16,9 +18,13 @@ from app.schemas.course import (
     CourseOut,
     CourseSummary,
     CourseUpdate,
+    LessonPlanOut,
+    LessonStepsIn,
     StudentProfileIn,
     course_to_out,
 )
+from app.services.llm_client import LLMError, chat_json
+from app.services.prompts import build_lesson_plan_prompt
 
 # 图片课件 + HTML 幻灯片白名单（一页一个文件；不收 reveal.js 整包——
 # 整包翻页发生在 iframe 内部，后端拿不到逐页 slide_change 事件）
@@ -54,6 +60,7 @@ def create_course(data: CourseCreate, db: Session = Depends(get_db)) -> CourseOu
         objectives_json=data.objectives,  # 接口名 → 存储名（_json 留在数据库层）
         concepts_json=data.concepts,
         lesson_steps_json=data.lesson_steps,
+
     )
     db.add(course)  # 把草稿挂到会话上（还没发 SQL）
     db.flush()  # 推给数据库执行 INSERT：拿到自增 id，但事务未提交、可回滚
@@ -69,6 +76,7 @@ def create_course(data: CourseCreate, db: Session = Depends(get_db)) -> CourseOu
                 participation=student_in.participation,
                 questioning=student_in.questioning,
                 personality_tags_json=student_in.personality_tags,
+                persona_prompt=student_in.persona_prompt,
             )
         )
 
@@ -130,6 +138,7 @@ def replace_students(
                 participation=student_in.participation,
                 questioning=student_in.questioning,
                 personality_tags_json=student_in.personality_tags,
+                persona_prompt=student_in.persona_prompt,
             )
         )
     db.commit()
@@ -152,6 +161,10 @@ def list_courses(db: Session = Depends(get_db)) -> list[CourseSummary]:
             # 这就是 N+1 查询——课程多了会慢，但 MVP 阶段几十门课无所谓
             # （优化手段是 SQL 聚合 count，这里先不引入，知道有这回事就行）
             student_count=len(c.students),
+            # 完成度三格（S5）：slides_json / lesson_steps_json 是本行自带的 JSON 列，
+            # len() 不发额外 SQL——这就是它们能放进摘要面单而 objectives 不能的原因
+            slide_count=len(c.slides_json),
+            step_count=len(c.lesson_steps_json),
         )
         for c in courses
     ]
@@ -214,3 +227,83 @@ def delete_course(course_id: int, db: Session = Depends(get_db)) -> None:
     db.delete(course)  # 顺着两层 cascade 逐个发 DELETE，不是数据库外键干的（S1 结论）
     db.commit()
     # 204 = 成功但无返回体，前端不需要读任何内容
+
+
+# === S4 新增：教案上传 → AI 建议步骤 ===
+
+LESSON_PLAN_ALLOWED_EXTS = {".txt", ".md", ".docx"}  # 教案格式白名单
+LESSON_PLAN_MAX_SIZE = 2 * 1024 * 1024               # 教案文件上限 2MB（纯文本够大了）
+LESSON_PLAN_MAX_CHARS = 20000                        # 喂给 LLM 的正文上限（太长贵且慢，教案不该超）
+
+
+def _extract_plan_text(filename: str, content: bytes) -> str:
+    """从上传的教案文件里抽纯文本。txt/md 直接解码，docx 走 python-docx"""
+    ext = Path(filename or "").suffix.lower()
+    if ext == ".docx":
+        # docx 本质是个 zip 压缩包，Document() 把非空段落逐段读出来拼成正文
+        doc = Document(io.BytesIO(content))
+        return "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+    # txt/md：教案是中文，优先 utf-8；失败再退 gbk（老 Windows 记事本默认编码）
+    try:
+        return content.decode("utf-8")
+    except UnicodeDecodeError:
+        return content.decode("gbk", errors="replace")
+
+
+@router.post("/{course_id}/lesson-plan", response_model=LessonPlanOut)
+def generate_lesson_plan(
+    course_id: int,
+    file: UploadFile = File(...),  # 单文件：教案只有一份，和课件的多文件列表区分开
+    db: Session = Depends(get_db),
+) -> LessonPlanOut:
+    """上传教案 → LLM 分析 → 返回建议步骤。注意：不落库！
+    AI 只出建议，老师确认编辑后才存（答辩叙事：AI 辅助备课、教师定稿）"""
+    course = _get_course_or_404(db, course_id)
+
+    # 校验 1：扩展名白名单（和课件上传同一套路：从文件名取后缀，不信任 MIME）
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in LESSON_PLAN_ALLOWED_EXTS:
+        raise HTTPException(status_code=422, detail=f"不支持的教案格式：{file.filename}（仅支持 txt/md/docx）")
+
+    # 校验 2：文件大小
+    content = file.file.read()
+    if len(content) > LESSON_PLAN_MAX_SIZE:
+        raise HTTPException(status_code=422, detail="教案文件不能超过 2MB")
+
+    # 校验 3：抽出来的正文要有货、不能太长
+    text = _extract_plan_text(file.filename, content)
+    if len(text.strip()) < 10:
+        raise HTTPException(status_code=422, detail="教案内容太少，提取不到有效文字")
+    if len(text) > LESSON_PLAN_MAX_CHARS:
+        raise HTTPException(status_code=422, detail=f"教案过长（超过 {LESSON_PLAN_MAX_CHARS} 字），请精简后上传")
+
+    # prompt 从 prompts.py 拼装（reference 参数是留给 RAG 的槽位，现在不传）
+    system, user_prompt = build_lesson_plan_prompt(course, text)
+    try:
+        result = chat_json(system, user_prompt, temperature=0.3)
+    except LLMError as e:
+        raise HTTPException(status_code=502, detail=f"AI 分析失败：{e}") from e
+
+    # LLM 的输出不可全信：json_object 模式只保证是 JSON，不保证字段名对。
+    # steps 必须是非空字符串列表，不合规格就当 AI 失败处理。
+    # （Pydantic v2 提醒：response_model 校验的是我们返回的值，拦不住 dict 缺字段，
+    # 所以在进 schema 之前手动验——多余字段会被静默忽略，缺字段/类型不对得自己看）
+    steps = result.get("steps") if isinstance(result, dict) else None
+    if not isinstance(steps, list) or not steps or not all(isinstance(s, str) and s.strip() for s in steps):
+        raise HTTPException(status_code=502, detail="AI 返回的步骤格式异常，请重试")
+    # text 一并返回：老师要能对照教案原文检查 AI 的分析是否靠谱（S4 联调反馈）
+    return LessonPlanOut(steps=[s.strip() for s in steps], text=text)
+
+
+@router.put("/{course_id}/lesson-steps", response_model=CourseOut)
+def save_lesson_steps(
+    course_id: int,
+    data: LessonStepsIn,  # 请求体面单：{"lesson_steps": [...]}，1-12 步在 schema 里已校验
+    db: Session = Depends(get_db),
+) -> CourseOut:
+    """老师确认后的步骤保存。轻量接口：只动步骤这一列，不用整包 PUT /courses/{id}"""
+    course = _get_course_or_404(db, course_id)
+    course.lesson_steps_json = data.lesson_steps  # JSON 列整体重新赋值（S3 的老规矩）
+    db.commit()
+    db.refresh(course)
+    return course_to_out(course)

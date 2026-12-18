@@ -13,6 +13,8 @@ export interface StudentProfileInput {
   participation: Level3
   questioning: Level3
   personality_tags: string[]
+  /** S5 学生智能体：老师写的人设提示词（只影响说话风格，不影响调度；空串=按档案自动设定） */
+  persona_prompt: string
 }
 
 /** 学生出参（StudentProfileOut）：入参 + 数据库生成的 id */
@@ -54,6 +56,13 @@ export interface Course {
   slides: SlideInfo[]
 }
 
+/** AI 建议的教学步骤（LessonPlanOut）：不落库，老师确认编辑后走 PUT lesson-steps 保存。
+ *  text = 教案提取原文，供老师对照检查 AI 分析是否靠谱 */
+export interface LessonPlanSuggestion {
+  steps: string[]
+  text: string
+}
+
 /** 课程列表的轻量面单（CourseSummary）：不发详情，只带人数 */
 export interface CourseSummary {
   id: number
@@ -63,7 +72,18 @@ export interface CourseSummary {
   duration_minutes: number
   created_at: string
   student_count: number
+  slide_count: number
+  step_count: number
 }
+
+/** 学生预设（StudentPresetOut）：全局预设库，不属于任何课程。
+ *  按 knowledge_level 分低/中/高三档展示 */
+export interface StudentPreset extends StudentProfileInput {
+  id: number
+}
+
+/** 学生预设入参（StudentPresetIn）：字段与学生配置一致 */
+export type StudentPresetInput = StudentProfileInput
 
 /* ---------- 试讲会话 ---------- */
 
@@ -136,12 +156,51 @@ export interface CoverageItem {
   misunderstood: boolean
 }
 
-/** 试讲报告（ReportOut 面单）：四块内容全部由确定性规则引擎生成 */
+/** 报告里单个学生的课堂表现明细（S5 课堂回顾增强） */
+export interface StudentReportItem {
+  student_id: number
+  name: string
+  knowledge_level: KnowledgeLevel
+  participation: Level3
+  questioning: Level3
+  personality_tags: string[]
+  persona_prompt: string
+  answered: number
+  understood: number
+  misunderstood: number
+  known_concepts: string[]
+  misunderstood_concepts: string[]
+  responses: {
+    time_ms: number
+    text: string
+    understood: boolean
+    misconception: string | null
+    concepts: string[]
+  }[]
+}
+
+/** 课堂流程时间线条目（S5）：teacher 教师发言 / student 学生回应 / slide 翻页 */
+export interface TimelineEntry {
+  kind: 'teacher' | 'student' | 'slide'
+  time_ms: number
+  text: string
+  trigger?: string
+  concepts?: string[]
+  student_id?: number
+  student_name?: string
+  understood?: boolean | null
+  misconception?: string | null
+}
+
+/** 试讲报告（ReportOut 面单）：四块核心结论由确定性规则引擎生成，
+ *  S5 增加学生明细与课堂流程时间线 */
 export interface EvaluationReport {
   session_id: number
   summary: Record<string, number>
   strengths: string[]
   improvements: string[]
   coverage: CoverageItem[]
+  students: StudentReportItem[]
+  timeline: TimelineEntry[]
   generated_at: string
 }

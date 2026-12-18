@@ -18,6 +18,7 @@ class StudentProfileIn(BaseModel):
     participation: Literal["low", "medium", "high"] = "medium"
     questioning: Literal["low", "medium", "high"] = "medium"
     personality_tags: list[str] = []  # 性格标签，如 curious / shy
+    persona_prompt: str = Field(default="", max_length=1000)
 
 
 class StudentProfileOut(StudentProfileIn):
@@ -106,7 +107,7 @@ def course_to_out(course: Course) -> CourseOut:
 
 
 class CourseSummary(BaseModel):
-    """课程列表的轻量面单：列表页只展示标题/学科/年级/人数，不发完整详情
+    """课程列表的轻量面单：列表页只展示标题/学科/年级/人数+完成度三格，不发完整详情
 
     和 CourseOut 的区别：没有 objectives/concepts/lesson_steps/students 四个大块，
     只有一个 student_count 数字——接口按场景裁剪，不是越大越全越好
@@ -119,3 +120,34 @@ class CourseSummary(BaseModel):
     duration_minutes: int
     created_at: datetime
     student_count: int
+    # 完成度三格（S5）：前端课程管理页用，不用再为每门课单独发详情请求（消 N+1）
+    slide_count: int
+    step_count: int
+# === S4 新增：教案上传 + 步骤保存 ===
+
+class LessonPlanOut(BaseModel):
+    """AI 建议步骤的出参面单。故意和 CourseOut 分开：
+    建议步骤不落库，只返回给前端让老师确认编辑，确认后才走 LessonStepsIn 保存。
+    text 是从教案文件里提取出的原文——老师要能对照原文检查 AI 分析得对不对"""
+    steps: list[str]
+    text: str
+
+class LessonStepsIn(BaseModel):
+    """老师确认后的保存面单。字段名 lesson_steps 和 CourseCreate 里的保持一致"""
+    lesson_steps: list[str] = Field(min_length=1, max_length=12)  # 课堂页步骤卡翻页，步骤太多翻不完
+
+class StudentPresetIn(BaseModel):
+    """预设学生入参：字段和学生配置一致 + persona_prompt"""
+
+    name: str = Field(min_length=1, max_length=50)
+    knowledge_level: Literal["beginner", "intermediate", "advanced"] = "beginner"
+    participation: Literal["low", "medium", "high"] = "medium"
+    questioning: Literal["low", "medium", "high"] = "medium"
+    personality_tags: list[str] = []
+    persona_prompt: str = Field(default="", max_length=1000)
+
+class StudentPresetOut(StudentPresetIn):
+    """预设出参：补上数据库生成的 id"""
+
+    id: int
+    model_config = ConfigDict(from_attributes=True)

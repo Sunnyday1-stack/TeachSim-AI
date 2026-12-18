@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>第 3 页 · 小结</title>
+<style>
+  /* 单文件 HTML 幻灯片：无外部依赖，16:9 自适应；CSS 动画在 iframe sandbox 里照常运行 */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: radial-gradient(circle at 30% 20%, #1c2340 0%, #0d1024 70%);
+    color: #f5f2e8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .slide { text-align: center; padding: 24px; }
+
+  .kicker {
+    font-size: clamp(12px, 2.2vmin, 18px);
+    letter-spacing: 0.4em;
+    color: #d4b96a;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.2s forwards;
+  }
+  h1 {
+    margin-top: 1.5vmin;
+    font-size: clamp(26px, 6vmin, 56px);
+    font-weight: 600;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.5s forwards;
+  }
+  .law {
+    margin-top: 4vmin;
+    font-size: clamp(16px, 3.4vmin, 30px);
+    color: #ffd97a;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 1s forwards;
+  }
+  .apps {
+    margin-top: 4vmin;
+    display: flex;
+    gap: 2.4vmin;
+    justify-content: center;
+    font-size: clamp(12px, 2.4vmin, 20px);
+    color: #b9b4a4;
+    opacity: 0;
+    animation: fadeIn 1s ease 1.6s forwards;
+  }
+  .app { padding: 1.6vmin 3vmin; border: 1px solid #d4b96a55; border-radius: 999px; background: #ffffff0d; }
+  .warn {
+    margin-top: 4vmin;
+    font-size: clamp(12px, 2.4vmin, 20px);
+    color: #e8a0a0;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 2.1s forwards;
+  }
+
+  .page-no {
+    position: fixed;
+    right: 3vmin;
+    bottom: 2.6vmin;
+    font-size: clamp(10px, 1.8vmin, 14px);
+    color: #8a8674;
+    letter-spacing: 0.2em;
+  }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { to { opacity: 1; } }
+</style>
+</head>
+<body>
+  <div class="slide">
+    <p class="kicker">初二物理 · 小结</p>
+    <h1>光沿直线传播</h1>
+    <p class="law">光在均匀介质中沿直线传播</p>
+    <div class="apps">
+      <span class="app">激光准直</span>
+      <span class="app">影子的形成</span>
+      <span class="app">日食 · 月食</span>
+      <span class="app">小孔成像</span>
+    </div>
+    <p class="warn">注意：光年是长度单位，不是时间单位！</p>
+  </div>
+  <div class="page-no">03 / 小结</div>
+</body>
+</html>

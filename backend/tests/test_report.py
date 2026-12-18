@@ -148,3 +148,41 @@ def test_report_is_deterministic(client: TestClient) -> None:
     assert r1["strengths"] == r2["strengths"]
     assert r1["improvements"] == r2["improvements"]
     assert r1["coverage"] == r2["coverage"]
+
+
+def test_report_includes_student_details_and_timeline(client: TestClient) -> None:
+    """S5 课堂回顾增强：每位学生明细 + 课堂流程时间线（可复现老师思路）"""
+    session_id = _start_session(client, _make_course(client))
+    _run_standard_lesson(client, session_id)
+
+    body = client.post(f"/api/sessions/{session_id}/report").json()
+
+    # 每位学生都有明细：档案 + 回应统计 + 概念状态
+    students = body["students"]
+    assert len(students) == 3
+    by_name = {s["name"]: s for s in students}
+    assert by_name["小林"]["answered"] == 1
+    assert by_name["小林"]["understood"] == 1
+    assert by_name["小林"]["knowledge_level"] == "intermediate"
+    assert by_name["小追问"]["misunderstood"] == 1
+    assert by_name["小安静"]["answered"] == 0
+    assert len(by_name["小追问"]["responses"]) == 1
+    assert by_name["小追问"]["responses"][0]["misconception"] is not None
+
+    # 课堂流程时间线：教师发言 + 学生回应按时间顺序，含触发类型与命中知识点
+    timeline = body["timeline"]
+    kinds = [item["kind"] for item in timeline]
+    assert kinds.count("teacher") == 2
+    assert kinds.count("student") == 2
+    teacher_items = [item for item in timeline if item["kind"] == "teacher"]
+    assert teacher_items[0]["text"] == "为什么光的直线传播会形成影子？"
+    assert teacher_items[0]["trigger"] == "question"
+    assert teacher_items[0]["concepts"] == ["光的直线传播"]
+    student_items = [item for item in timeline if item["kind"] == "student"]
+    assert student_items[0]["student_name"] == "小追问"
+    assert student_items[0]["understood"] is False
+
+    # GET 持久化回读一致（新字段也落库了）
+    fetched = client.get(f"/api/sessions/{session_id}/report").json()
+    assert fetched["students"] == students
+    assert fetched["timeline"] == timeline
